@@ -1,0 +1,147 @@
+/* The comment on a highlighted passage (NoteBox.js): a card under the passage, in the
+   app's colors like the find box, with a stroke of the passage's pen. DocEditor sets
+   its top and left. */
+
+.bk-note-anchor {
+  position: absolute;
+  z-index: 6;
+  width: min(380px, calc(100% - 24px));
+}
+
+.bk-note {
+  --bk-note-pen: #ffe500;
+  position: relative;
+  padding: 7px 10px 7px 16px;
+  border: 1px solid var(--m-border);
+  border-radius: 8px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  font: 13px/1.45 system-ui, sans-serif;
+  cursor: auto;
+}
+
+.bk-note::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--bk-note-pen);
+}
+
+.bk-note.is-verde { --bk-note-pen: #3ee060; }
+.bk-note.is-rosa { --bk-note-pen: #ff4fa8; }
+.bk-note.is-azul { --bk-note-pen: #1cb8ff; }
+
+/* reading: the comment itself — a click opens it to edit */
+.bk-note-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bk-note-text i,
+.bk-note-head i {
+  flex: none;
+  color: var(--m-text-muted);
+}
+
+.bk-note-text i {
+  margin-top: 2px;
+}
+
+.bk-note-text span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* writing */
+.bk-note-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--m-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bk-note-field {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  max-height: 40vh;
+  padding: 6px 8px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: var(--m-surface-muted, var(--m-surface));
+  color: var(--m-text);
+  font: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.bk-note-field:focus {
+  border-color: var(--m-primary);
+}
+
+.bk-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.bk-note-gap {
+  flex: 1;
+}
+
+.bk-note-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--m-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bk-note-button:hover {
+  background: var(--m-surface-variant, rgba(127, 127, 127, 0.15));
+}
+
+.bk-note-button.is-primary {
+  border-color: var(--m-primary);
+  background: var(--m-primary);
+  color: var(--m-on-primary, #fff);
+}
+
+.bk-note-button.is-primary:hover {
+  filter: brightness(1.08);
+}
+
+.bk-note-button.is-danger {
+  padding: 0 6px;
+  border-color: transparent;
+  color: #e05252;
+}

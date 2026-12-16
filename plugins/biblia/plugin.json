@@ -1,0 +1,17 @@
+{
+  "id": "biblia",
+  "name": {
+    "pt-BR": "Bíblia",
+    "en": "Bible"
+  },
+  "version": "1.0.0",
+  "fluxaCode": ">=1.0",
+  "description": {
+    "pt-BR": "A Bíblia em traduções abertas (português e inglês), o interlinear hebraico e grego com Strong, referências cruzadas, notas e perguntas de estudo — e o Claude Code com as mesmas fontes para estudos, devocionais, esboços e estudos de palavra.",
+    "en": "The Bible in open translations (English and Portuguese), the Hebrew and Greek interlinear with Strong's, cross references, study notes and questions — and Claude Code with the same sources for studies, devotionals, outlines and word studies."
+  },
+  "frontend": "index.js",
+  "styles": ["Biblia.css"],
+  "backend": "backend.py",
+  "claude": "claude"
+}

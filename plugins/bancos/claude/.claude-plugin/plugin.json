@@ -1,0 +1,6 @@
+{
+  "name": "bancos",
+  "version": "1.0.0",
+  "description": "Know-how de bancos de dados (Oracle, PostgreSQL, MySQL/MariaDB, SQL Server, SQLite) para o Claude Code dentro do Fluxa Code: o uso seguro das ferramentas bancos_* do editor, os dialetos e receitas de análise, desempenho e documentação.",
+  "author": { "name": "Fluxa Code" }
+}

@@ -1,0 +1,679 @@
+/* The visual chapter editor: a toolbar over a sheet of paper. The paper keeps its
+   own palette (light by default, "papel escuro" for night writing) instead of the
+   app theme, so the page looks like the book it becomes. */
+
+.bk-editor {
+  --bk-desk: #3b3d42;
+  --bk-paper: #fffefb;
+  --bk-ink: #1f1e1b;
+  --bk-ink-soft: #6b675e;
+  --bk-rule: #d8d3c7;
+  --bk-accent: #3a6fd8;
+  --bk-selected: rgba(58, 111, 216, 0.18);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.bk-editor.bk-paper-dark {
+  --bk-desk: #121315;
+  --bk-paper: #1f2023;
+  --bk-ink: #dcd8cf;
+  --bk-ink-soft: #9a958b;
+  --bk-rule: #3a3b40;
+  --bk-accent: #7aa5ff;
+  --bk-selected: rgba(122, 165, 255, 0.22);
+}
+
+.bk-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--m-border);
+  background: var(--m-surface);
+}
+
+.bk-style-select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bk-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--m-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bk-tool:hover:not(:disabled) {
+  background: var(--m-surface-variant, rgba(127, 127, 127, 0.15));
+}
+
+.bk-tool.is-active {
+  background: var(--m-primary-container, rgba(58, 111, 216, 0.22));
+  color: var(--m-on-primary-container, var(--m-text));
+}
+
+.bk-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bk-tool i {
+  font-size: 15px;
+}
+
+.bk-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--m-border);
+}
+
+.bk-spacer {
+  flex: 1;
+}
+
+.bk-words {
+  font-size: 12px;
+  color: var(--m-text-muted);
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+/* the desk under the toolbar; the find box floats over its top right */
+.bk-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.bk-scroll {
+  position: relative; /* the comment's card (NoteBox) scrolls with the text */
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bk-desk);
+  padding: clamp(10px, 3vw, 28px) clamp(8px, 2.5vw, 24px) 120px;
+  cursor: text;
+}
+
+.bk-paper {
+  max-width: calc(760px * var(--bk-zoom, 1)); /* zoom: the paper grows with the text */
+  margin: 0 auto;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 8px 28px rgba(0, 0, 0, 0.25);
+  cursor: auto;
+}
+
+/* --- the document ----------------------------------------------------------------- */
+
+.bk-doc {
+  min-height: calc(100vh - 220px);
+  /* proportional margins: the page stays readable beside the preview */
+  padding: clamp(28px * var(--bk-zoom, 1), 9%, 72px * var(--bk-zoom, 1))
+    clamp(22px * var(--bk-zoom, 1), 11%, 84px * var(--bk-zoom, 1)) calc(96px * var(--bk-zoom, 1));
+  font-family: var(--bk-font);
+  font-size: calc(18px * var(--bk-zoom, 1)); /* every size inside is in em */
+  line-height: 1.7;
+  outline: none;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  font-variant-ligatures: common-ligatures;
+  caret-color: var(--bk-accent);
+  counter-reset: bk-footnote;
+}
+
+.bk-doc ::selection {
+  background: var(--bk-selected);
+}
+
+.bk-doc p {
+  margin: 0;
+  text-align: justify;
+  hyphens: auto;
+  hyphenate-character: "-"; /* the fonts lack U+2010, Chrome's default */
+}
+
+.bk-doc p + p {
+  text-indent: 1.5em;
+}
+
+.bk-doc p[style*="center"],
+.bk-doc p[style*="right"],
+.bk-doc p[style*="center"] + p,
+.bk-doc p[style*="right"] + p {
+  text-indent: 0;
+}
+
+.bk-doc h1 {
+  font-size: 1.75em;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: center;
+  margin: 0.4em 0 1.6em;
+}
+
+.bk-doc h2 {
+  font-size: 1.25em;
+  font-weight: 700;
+  margin: 1.6em 0 0.6em;
+}
+
+.bk-doc h3 {
+  font-size: 1.05em;
+  font-weight: 700;
+  font-style: italic;
+  margin: 1.3em 0 0.5em;
+}
+
+.bk-doc blockquote {
+  margin: 1em 0 1em 2em;
+  padding-left: 1em;
+  border-left: 3px solid var(--bk-rule);
+  font-size: 0.95em;
+}
+
+.bk-doc blockquote p,
+.bk-doc li p {
+  text-indent: 0;
+}
+
+.bk-doc ul,
+.bk-doc ol {
+  margin: 0.6em 0;
+  padding-left: 1.8em;
+}
+
+.bk-doc pre {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.78em;
+  line-height: 1.5;
+  background: rgba(127, 127, 127, 0.1);
+  padding: 0.7em 1em;
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+
+.bk-doc code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85em;
+  background: rgba(127, 127, 127, 0.12);
+  padding: 0.05em 0.25em;
+  border-radius: 3px;
+}
+
+.bk-doc a {
+  color: var(--bk-accent);
+}
+
+/* tables (format.js: GFM) — a cell is one line of text: no indent, no justification.
+   Names (.bk-name, DocEditor.js: tableNames) take no hyphen and wrap after _ . /. On a
+   narrow page (the chat open) the table's type shrinks with the page, down to 11px; a
+   table still too wide scrolls sideways. */
+.bk-doc .tableWrapper {
+  margin: 1em 0;
+  overflow-x: auto;
+  container-type: inline-size; /* cqi below: the width of the text */
+}
+
+.bk-doc table {
+  table-layout: auto;
+  font-size: clamp(calc(11px * var(--bk-zoom, 1)), calc(2.4cqi * var(--bk-zoom, 1)), 0.8em);
+  line-height: 1.4;
+}
+
+.bk-doc th,
+.bk-doc td {
+  border: 1px solid var(--bk-rule);
+  padding: 0.3em 0.4em;
+  text-align: left;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.bk-doc .bk-name {
+  hyphens: manual;
+}
+
+.bk-doc th {
+  font-weight: 700;
+  background: rgba(127, 127, 127, 0.08);
+}
+
+/* * * * scene break */
+.bk-doc hr {
+  border: none;
+  margin: 1.2em 0;
+  height: 1.7em;
+  text-align: center;
+  cursor: pointer;
+}
+
+.bk-doc hr::after {
+  content: "* * *";
+  word-spacing: 0.9em;
+  color: var(--bk-ink-soft);
+}
+
+.bk-doc .bk-page-break {
+  position: relative;
+  margin: 1.6em 0;
+  border-top: 1px dashed var(--bk-rule);
+  cursor: pointer;
+}
+
+.bk-doc .bk-page-break::after {
+  content: "quebra de página";
+  position: absolute;
+  left: 50%;
+  top: -0.75em;
+  transform: translateX(-50%);
+  padding: 0 0.6em;
+  background: var(--bk-paper);
+  color: var(--bk-ink-soft);
+  font: 11px/1.5 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bk-doc .bk-image {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 1em auto 0.3em;
+  cursor: pointer;
+}
+
+.bk-doc .ProseMirror-selectednode,
+.bk-doc hr.ProseMirror-selectednode,
+.bk-doc .bk-page-break.ProseMirror-selectednode {
+  outline: 2px solid var(--bk-accent);
+  outline-offset: 2px;
+}
+
+/* footnotes: a superscript number; selected, a small editor for its text */
+.bk-doc .bk-footnote {
+  position: relative;
+  display: inline;
+  cursor: pointer;
+}
+
+.bk-doc .bk-footnote::after {
+  counter-increment: bk-footnote;
+  content: counter(bk-footnote);
+  vertical-align: super;
+  font-size: 0.68em;
+  line-height: 0;
+  color: var(--bk-accent);
+  font-weight: 600;
+  padding: 0 1px;
+}
+
+.bk-doc .bk-footnote.ProseMirror-selectednode {
+  outline: none;
+}
+
+.bk-footnote-popup {
+  position: absolute;
+  left: -40px;
+  top: calc(100% + 10px);
+  z-index: 5;
+  display: block;
+  width: min(440px, 70vw);
+  padding: 6px 10px 8px;
+  border: 1px solid var(--bk-rule);
+  border-radius: 6px;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  font-size: 15px;
+  line-height: 1.5;
+  text-indent: 0;
+  text-align: left;
+  white-space: normal;
+  cursor: auto;
+}
+
+.bk-footnote-popup-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--bk-ink-soft);
+  font: 11px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
+.bk-footnote-popup .ProseMirror {
+  outline: none;
+  white-space: pre-wrap;
+  min-height: 1.5em;
+}
+
+.bk-doc .ProseMirror-gapcursor:after {
+  border-top-color: var(--bk-ink);
+}
+
+/* spelling (components/book/spell.js) */
+.bk-doc .bk-misspelled {
+  text-decoration: underline wavy #d93636;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+.bk-paper-dark .bk-doc .bk-misspelled {
+  text-decoration-color: #ff7b7b;
+}
+
+/* find & replace (find.js): orange, so a match never looks like the yellow highlighter */
+.bk-doc .bk-find-match {
+  background: rgba(255, 120, 0, 0.22);
+  box-shadow: inset 0 -2px 0 rgba(235, 100, 0, 0.75);
+  border-radius: 2px;
+}
+
+.bk-doc .bk-find-current {
+  background: rgba(255, 110, 0, 0.62);
+  box-shadow: none;
+}
+
+.bk-paper-dark .bk-doc .bk-find-match {
+  background: rgba(255, 140, 40, 0.22);
+  box-shadow: inset 0 -2px 0 rgba(255, 150, 60, 0.8);
+}
+
+.bk-paper-dark .bk-doc .bk-find-current {
+  background: rgba(255, 130, 30, 0.6);
+  color: #fff;
+}
+
+/* the highlighter (format.js: [trecho]{.amarelo}): a fluorescent pen — vivid but
+   see-through, ends a little rounded, every line of a passage marked alike */
+.bk-editor {
+  --bk-hl-amarelo: rgba(255, 231, 0, 0.5);
+  --bk-hl-verde: rgba(64, 232, 96, 0.38);
+  --bk-hl-rosa: rgba(255, 64, 160, 0.3);
+  --bk-hl-azul: rgba(0, 184, 255, 0.32);
+}
+
+/* on dark paper a see-through color turns muddy: the pen is opaque-ish, ink goes dark */
+.bk-editor.bk-paper-dark {
+  --bk-hl-amarelo: rgba(255, 226, 40, 0.82);
+  --bk-hl-verde: rgba(92, 226, 120, 0.78);
+  --bk-hl-rosa: rgba(255, 120, 190, 0.8);
+  --bk-hl-azul: rgba(90, 196, 255, 0.8);
+}
+
+.bk-paper-dark .bk-doc mark.bk-hl {
+  color: #17181b;
+}
+
+.bk-doc mark.bk-hl {
+  color: inherit;
+  padding: 0.04em 0.1em;
+  border-radius: 0.3em 0.12em 0.34em 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* a passage with a comment ([trecho]{.amarelo nota="…"}): a darker edge under the pen */
+.bk-doc mark.bk-hl.has-note {
+  box-shadow: inset 0 -0.14em 0 rgba(31, 30, 27, 0.42);
+}
+
+.bk-hl-amarelo { background: var(--bk-hl-amarelo); }
+.bk-hl-verde { background: var(--bk-hl-verde); }
+.bk-hl-rosa { background: var(--bk-hl-rosa); }
+.bk-hl-azul { background: var(--bk-hl-azul); }
+
+/* the toolbar's pen: the icon over a strip of its color, and a color menu */
+.bk-hl-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.bk-hl-main {
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 2px;
+}
+
+.bk-hl-main i {
+  font-size: 14px;
+}
+
+.bk-hl-bar {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* the toolbar sits on the app's colors, not the paper's: stronger strips */
+.bk-toolbar .bk-hl-bar.bk-hl-amarelo,
+.bk-hl-menu .bk-hl-swatch.bk-hl-amarelo { background: #ffe500; }
+.bk-toolbar .bk-hl-bar.bk-hl-verde,
+.bk-hl-menu .bk-hl-swatch.bk-hl-verde { background: #3ee060; }
+.bk-toolbar .bk-hl-bar.bk-hl-rosa,
+.bk-hl-menu .bk-hl-swatch.bk-hl-rosa { background: #ff4fa8; }
+.bk-toolbar .bk-hl-bar.bk-hl-azul,
+.bk-hl-menu .bk-hl-swatch.bk-hl-azul { background: #1cb8ff; }
+
+.bk-hl-more {
+  min-width: 18px;
+  padding: 0 2px;
+}
+
+.bk-hl-more i {
+  font-size: 10px;
+}
+
+.bk-hl-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid var(--m-border);
+  border-radius: 8px;
+  background: var(--m-surface);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+.bk-hl-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--m-text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bk-hl-pick:hover {
+  background: var(--m-surface-variant, rgba(127, 127, 127, 0.15));
+}
+
+.bk-hl-pick.is-current {
+  font-weight: 600;
+}
+
+.bk-hl-pick i {
+  width: 18px;
+  text-align: center;
+}
+
+.bk-hl-swatch {
+  width: 18px;
+  height: 12px;
+  border-radius: 3px 1px 4px 1px;
+}
+
+.bk-spell-count {
+  border: none;
+  background: none;
+  color: var(--m-text-muted);
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.bk-spell-count.has-errors {
+  color: #d93636;
+  cursor: pointer;
+}
+
+.bk-spell-count.has-errors:hover {
+  background: rgba(217, 54, 54, 0.12);
+}
+
+/* the page's zoom in the toolbar, when it isn't 100%: a click goes back */
+.bk-zoom {
+  width: auto;
+  padding: 0 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the font list (FontPicker.js): each font written in itself */
+.bk-font-tool {
+  position: relative;
+  display: inline-flex;
+}
+
+.bk-font-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 150px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bk-font-button.is-active {
+  border-color: var(--m-primary);
+}
+
+.bk-font-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.bk-font-button i {
+  font-size: 10px;
+}
+
+.bk-font-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 270px;
+  max-height: min(440px, 60vh);
+  padding: 6px;
+  border: 1px solid var(--m-border);
+  border-radius: 8px;
+  background: var(--m-surface);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+.bk-font-search {
+  flex: none;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.bk-font-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bk-font-group {
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--m-text-muted);
+}
+
+.bk-font-pick {
+  flex: none;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--m-text);
+  font-size: 16px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.bk-font-pick:hover {
+  background: var(--m-surface-variant, rgba(127, 127, 127, 0.15));
+}
+
+.bk-font-pick.is-current {
+  background: var(--m-primary-soft, rgba(99, 102, 241, 0.18));
+}
+
+.bk-font-note {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--m-text-muted);
+}

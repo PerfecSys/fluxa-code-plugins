@@ -1,0 +1,3 @@
+sql-formatter 15.9.0 (MIT) — https://github.com/sql-formatter-org/sql-formatter
+nearley 2.20.1 (MIT) — https://github.com/kach/nearley
+Vendored by scripts/vendor_sql_libs.py from jsDelivr's +esm builds.

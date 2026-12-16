@@ -1,0 +1,15 @@
+{
+  "id": "lm-studio",
+  "name": "LM Studio",
+  "version": "1.0.0",
+  "fluxaCode": ">=1.0",
+  "description": {
+    "pt-BR": "Converse com o modelo carregado no LM Studio, no seu computador, na coluna dos assistentes. Com uma pasta aberta, ele lê os arquivos sozinho e só grava ou roda comandos com a sua aprovação.",
+    "en": "Chat with the model loaded in LM Studio, on your own computer, in the assistants' column. With a folder open it reads the files by itself, and writes or runs commands only with your approval."
+  },
+  "frontend": "index.js",
+  "styles": [
+    "ChatPanel.css"
+  ],
+  "backend": "backend.py"
+}

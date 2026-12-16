@@ -1,0 +1,133 @@
+/* The connection and password dialogs (Dialogs.js) */
+
+.bd-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+
+.bd-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--m-space-3);
+}
+
+/* server | port | service: the port is short */
+.bd-row-server {
+  grid-template-columns: 2fr minmax(90px, 0.7fr) 1.6fr;
+}
+
+.bd-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bd-test {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--m-font-size-sm);
+  color: var(--m-text-muted);
+}
+
+.bd-test.is-ok { color: var(--m-success); }
+.bd-test.is-error { color: var(--m-danger); white-space: pre-wrap; }
+
+.bd-dialog .m-dialog-actions {
+  align-items: center;
+}
+
+.bd-dialog .m-dialog-actions .m-button {
+  grid-auto-flow: column; /* an icon beside its label (m-button is a grid) */
+  column-gap: 6px;
+}
+
+.bd-gap {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Carregar CSV (Carga.js): the first rows, each column of the file with the table's column
+   it goes to above it */
+.bd-load .m-dialog-body {
+  min-width: 0;
+}
+
+.bd-load-top {
+  grid-template-columns: minmax(0, 2fr) minmax(90px, 0.8fr) minmax(0, 1.3fr);
+}
+
+.bd-load-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.bd-load-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bd-load-preview table {
+  display: block;
+  overflow: auto;
+  max-height: 300px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.bd-load-preview th,
+.bd-load-preview td {
+  max-width: 220px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--m-border);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bd-load-preview thead th {
+  position: sticky;
+  background: var(--m-surface);
+  font-weight: 600;
+}
+
+.bd-load-map th {
+  top: 0;
+  z-index: 1;
+  padding: 6px;
+}
+
+.bd-load-preview thead tr + tr th {
+  top: 37px; /* under the row of choices */
+  color: var(--m-text-muted);
+}
+
+.bd-load-map select {
+  width: 100%;
+  min-width: 120px;
+  height: 26px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: var(--m-surface);
+  color: var(--m-text-muted);
+  font: inherit;
+}
+
+.bd-load-map select.is-linked {
+  border-color: var(--m-primary);
+  color: var(--m-text);
+}
+
+.bd-load-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--m-text-muted);
+}

@@ -1,0 +1,22 @@
+{
+  "id": "bancos",
+  "name": {
+    "pt-BR": "Bancos de dados",
+    "en": "Databases"
+  },
+  "version": "1.0.0",
+  "fluxaCode": ">=1.0",
+  "description": {
+    "pt-BR": "Conecte-se a bancos Oracle, PostgreSQL, MySQL/MariaDB, SQL Server e SQLite, veja tabelas e colunas e execute consultas e comandos dos arquivos .sql — com autocompletar de tabelas e colunas e um formatador de SQL configurável.",
+    "en": "Connect to Oracle, PostgreSQL, MySQL/MariaDB, SQL Server and SQLite databases, browse tables and columns, and run queries and commands from .sql files — with table and column autocomplete and a configurable SQL formatter."
+  },
+  "frontend": "index.js",
+  "styles": [
+    "BancosPanel.css",
+    "Dialogs.css",
+    "Results.css",
+    "Settings.css"
+  ],
+  "backend": "backend.py",
+  "claude": "claude"
+}

@@ -1,0 +1,120 @@
+# An extension's version, built here from its tag's code — not on anyone's computer: a tag
+# <id>-vX.Y.Z (equal to that extension's plugin.json version: bancos-v1.0.0) → its .zip
+# (scripts/package_plugins.py; the Bíblia's with its database, built from the open sources),
+# checked by loading it in Fluxa Code, then a DRAFT release with it and its SHA-256, published by
+# hand. A run's own files (artifacts) are kept 7 days; a published release keeps its files for good.
+name: Release
+
+on:
+  push:
+    tags: ["*-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    name: the extension's .zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write  # the draft release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    defaults:
+      run:
+        working-directory: fluxa-code-plugins
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: fluxa-code-plugins
+      - id: which
+        name: The extension, and its version against the tag's
+        run: |
+          tag="$GITHUB_REF_NAME" id="${GITHUB_REF_NAME%-v*}" version="${GITHUB_REF_NAME##*-v}"
+          manifest="plugins/$id/plugin.json"
+          [ -f "$manifest" ] || { echo "::error::$tag: there is no extension $id (plugins/$id)"; exit 1; }
+          read -r have name < <(python3 -c 'import json, sys; m = json.load(open(sys.argv[1], encoding="utf-8")); n = m.get("name"); print(m["version"], n.get("pt-BR") or n.get("en") if isinstance(n, dict) else n or m["id"])' "$manifest")
+          [ "$have" = "$version" ] || { echo "::error::the tag $tag doesn't match $id's version ($have)"; exit 1; }
+          { echo "id=$id"; echo "version=$version"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.FLUXA_CODE_REPO || 'PerfecSys/fluxa-code' }}
+          path: fluxa-code
+          token: ${{ secrets.FLUXA_CODE_READ_TOKEN || github.token }}
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2 (it keeps no v10 tag)
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      # the Bíblia's database, from its open sources (scripts/build_bible_data.py): once per script version
+      - if: steps.which.outputs.id == 'biblia'
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: fluxa-code-plugins/plugins/biblia/data/biblia.sqlite.xz
+          key: biblia-${{ hashFiles('fluxa-code-plugins/scripts/build_bible_data.py') }}
+      - if: steps.which.outputs.id == 'biblia' && steps.cache.outputs.cache-hit != 'true'
+        name: The Bible's database
+        run: uv run --frozen --no-dev python scripts/build_bible_data.py --src "$RUNNER_TEMP/bible-sources" --download --pack
+      - name: The .zip
+        run: python3 scripts/package_plugins.py "${{ steps.which.outputs.id }}"
+      # installed as a person installs it (its folder from the .zip, in the user's extensions), it loads
+      - name: Check — Fluxa Code loads it
+        env:
+          ID: ${{ steps.which.outputs.id }}
+          VERSION: ${{ steps.which.outputs.version }}
+        run: |
+          uv sync --frozen --no-dev
+          user="$RUNNER_TEMP/user-plugins" && mkdir -p "$user"
+          python3 -m zipfile -e "dist/$ID-$VERSION.zip" "$user"
+          # what it needs (requires) comes from here; the extension itself from its .zip
+          CE_PLUGINS_DIR="$user" CE_BUILTIN_PLUGINS_DIR="$PWD/plugins" CONFIG_PATH="$RUNNER_TEMP/config.json" \
+            uv run --frozen --no-dev python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "../fluxa-code/backend")
+          from fastapi import FastAPI
+          import plugins
+          app = FastAPI()
+          plugins.mount(app)
+          plugin = plugins._loaded[os.environ["ID"]]
+          if plugin.builtin or plugin.error:
+              sys.exit(f"{plugin.id}: {plugin.error or 'not loaded from the .zip'}")
+          print(f"{plugin.id} {plugin.manifest['version']} loads in Fluxa Code from its .zip")
+          PY
+      - name: SHA-256
+        run: |
+          cd dist && sha256sum *.zip | tee SHA256SUMS.txt
+      - name: Draft release
+        env:
+          ID: ${{ steps.which.outputs.id }}
+          VERSION: ${{ steps.which.outputs.version }}
+          NAME: ${{ steps.which.outputs.name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          m = json.loads(Path(f"plugins/{os.environ['ID']}/plugin.json").read_text(encoding="utf-8"))
+          needs = ", ".join(m.get("requires") or []) or "—"
+          sums = Path("dist/SHA256SUMS.txt").read_text(encoding="utf-8").strip()
+          Path("dist/notes.md").write_text(
+              f"**{os.environ['NAME']} {os.environ['VERSION']}** — extensão do Fluxa Code / an extension of Fluxa Code.\n\n"
+              f"- Fluxa Code: {m.get('fluxaCode') or 'qualquer versão / any version'}\n"
+              f"- Precisa de / needs: {needs}\n\n"
+              "Instale em *Configurações → Extensões → Instalar de um .zip* e abra o editor de novo. / "
+              "Install it in *Settings → Extensions → Install from a .zip* and open the editor again.\n\n"
+              f"```\n{sums}\n```\n", encoding="utf-8")
+          PY
+          files=("dist/$ID-$VERSION.zip" dist/SHA256SUMS.txt)
+          if draft="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            # a published release's files never change under the people who downloaded them
+            [ "$draft" = true ] || { echo "::error::$GITHUB_REF_NAME is already published"; exit 1; }
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file dist/notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$NAME $VERSION" \
+              --notes-file dist/notes.md "${files[@]}"
+          fi

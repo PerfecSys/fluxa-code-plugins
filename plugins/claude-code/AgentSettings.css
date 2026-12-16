@@ -1,0 +1,17 @@
+/* Claude Code's settings dialog (the rows reuse .ce-settings-*). */
+
+.ce-agent-settings { max-width: 560px; gap: var(--m-space-3); }
+.ce-agent-settings-title {
+  margin: var(--m-space-2) 0 0; padding-top: var(--m-space-2); border-top: 1px solid var(--m-border);
+  font-size: var(--m-font-size-sm); font-weight: 700;
+}
+.ce-agent-settings .ce-settings-model-row { align-items: flex-start; }
+.ce-agent-settings-more-body { display: flex; flex-direction: column; gap: var(--m-space-3); }
+.ce-agent-settings-more > summary { cursor: pointer; font-size: var(--m-font-size-sm); font-weight: 700; color: var(--m-text-muted); }
+.ce-agent-settings-more[open] > summary { margin-bottom: var(--m-space-3); }
+.ce-agent-allowed { display: flex; flex-direction: column; gap: 2px; }
+.ce-agent-allowed-row { display: flex; align-items: center; justify-content: space-between; gap: var(--m-space-2); }
+.ce-agent-allowed-row code { overflow-wrap: anywhere; font-size: var(--m-font-size-xs); }
+.ce-agent-settings-files { display: flex; flex-wrap: wrap; align-items: center; gap: var(--m-space-2); }
+.ce-agent-account { display: flex; align-items: center; gap: var(--m-space-2); font-size: var(--m-font-size-sm); }
+.ce-agent-account span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

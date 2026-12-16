@@ -1,0 +1,16 @@
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "version": "1.0.0",
+  "fluxaCode": ">=1.0",
+  "description": {
+    "pt-BR": "O seu próprio Claude Code — a sua instalação, o seu login, o seu plano — na coluna dos assistentes, como no VS Code: cada edição e cada comando pedem licença no editor, com o diff.",
+    "en": "Your own Claude Code — your installation, your login, your plan — in the assistants' column, as in VS Code: every edit and every command asks in the editor first, with the diff."
+  },
+  "frontend": "index.js",
+  "styles": [
+    "AgentSettings.css",
+    "SignIn.css"
+  ],
+  "backend": "backend.py"
+}

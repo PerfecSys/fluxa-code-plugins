@@ -1,0 +1,39 @@
+[project]
+name = "fluxa-code-plugins"
+# each extension has its own version, in its plugin.json; this is only the development environment
+version = "0"
+description = "The free extensions of Fluxa Code: documents, reading, the Bible, databases and the AI assistants."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+# Fluxa Code's own: the extensions run in its process (the tests load it from ../fluxa-code)
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "httpx>=0.28",
+    "pydantic>=2.10",
+    "pyflakes>=3.2",
+    "pyyaml>=6.0",
+    "spylls>=0.1.7",
+    "sqlparse>=0.5.5",
+    "websockets>=13",
+    "oracledb>=26.0.1",
+    "pg8000>=1.31.5",
+    "cryptography>=50.0.2",
+    "pymysql>=1.2.3",
+    "python-tds>=1.17.1",
+    "pyopenssl>=26.4.0",
+    "certifi>=2026.6.17",
+    "openpyxl>=3.1.5",
+    "ruff>=0.14",
+    "pywinpty>=3.1; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "playwright>=1.64.1",
+    "pytest>=9.1.1",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,30 @@
+"""The Codex plugin's backend messages in Portuguese — the source (backend/i18n.py)."""
+
+MESSAGES = {
+    "codex.notFound": "O Codex não está instalado aqui. Instale o Codex (o CLI, a extensão do VS Code ou o aplicativo do Codex) e entre com a sua conta.",
+    "codex.cantStart": "O Codex não abriu: {error}",
+    "codex.failed": "O Codex respondeu com um erro: {error}",
+    "codex.ended": "O Codex fechou.",
+    "codex.noAnswer": "O Codex não respondeu a tempo ({method}).",
+    "codex.lostConversation": "Conversa não encontrada (o editor foi reiniciado?).",
+    "codex.notInFolder": "Essa conversa não foi encontrada nesta pasta.",
+    "codex.busy": "O Codex ainda está trabalhando na última mensagem.",
+    "codex.imageTypes": "Imagens: PNG, JPEG, GIF ou WebP.",
+    "codex.nothingWaiting": "Nada esperando essa resposta.",
+    "codex.compacting": "Resumindo a conversa…",
+    "codex.rerouted": "O Codex passou para o modelo {model}.",
+    "codex.modelGone": "A sua conta não oferece mais o modelo que a configuração do Codex pede ({model}): esta conversa usa o {instead}. Outro: no seletor de modelo da caixa, ou em Configurações → Codex.",
+    "codex.model": "Modelo: {model} (a partir da próxima mensagem).",
+    "codex.effort": "Esforço: {effort} (a partir da próxima mensagem).",
+    "codex.default": "padrão",
+    # prompts and skills (prompts.py)
+    "codex.promptName": "O nome de um prompt: letras minúsculas, números, - e _ (ele é digitado como /nome).",
+    "codex.promptExists": "/{name} já existe.",
+    "codex.skillNotZip": "Não é um arquivo de skill (um .skill é um .zip).",
+    "codex.skillNoSkillMd": "O arquivo não tem uma skill: falta o SKILL.md (no topo ou numa pasta).",
+    "codex.skillTooBig": "A skill passa de 20 MB.",
+    "codex.skillBadPath": "Um caminho inválido dentro do arquivo: {name}",
+    "codex.skillBadName": "Nome de skill inválido: {name} (letras minúsculas, números e hífens).",
+    "codex.skillNoHome": "Não achei a pasta do Codex onde ele roda para este projeto.",
+    "codex.skillExists": "A skill {name} já está instalada aí.",
+}

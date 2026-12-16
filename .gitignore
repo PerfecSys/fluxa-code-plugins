@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+# the extensions' .zip (scripts/package_plugins.py)
+/dist/
+# the Bible's database: built by scripts/build_bible_data.py, never in git
+plugins/biblia/data/biblia.sqlite
+plugins/biblia/data/biblia.sqlite.xz

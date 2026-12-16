@@ -1,0 +1,22 @@
+{
+  "id": "documentos",
+  "name": {
+    "pt-BR": "Documentos",
+    "en": "Documents"
+  },
+  "version": "1.0.0",
+  "fluxaCode": ">=1.0",
+  "description": {
+    "pt-BR": "Edite arquivos Markdown como num processador de texto, com corretor e busca, e traga ou leve documentos do Word (.docx).",
+    "en": "Edit Markdown files as in a word processor, with spelling and find, and bring Word documents (.docx) in and out."
+  },
+  "frontend": "index.js",
+  "styles": [
+    "assets/prosemirror/prosemirror.css",
+    "assets/fonts/book-fonts.css",
+    "DocEditor.css",
+    "FindBar.css",
+    "NoteBox.css"
+  ],
+  "backend": "backend.py"
+}

@@ -1,0 +1,95 @@
+# Every push and pull request: the extensions' tests inside Fluxa Code (its repository, checked out
+# beside this one, as in development) on Linux and Windows, their translations, and the editor with
+# them in a real browser (tests/e2e, Playwright's Chromium) on Linux. Fluxa Code comes from
+# PerfecSys/fluxa-code, or from the repository in the variable FLUXA_CODE_REPO; a private one is read
+# with the secret FLUXA_CODE_READ_TOKEN (a token that reads it), a public one with the run's own.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: fluxa-code-plugins
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: fluxa-code-plugins
+      # with a secret, says which when it fails: a key that doesn't reach the editor, or one GitHub refuses (expired)
+      - name: The key that reads Fluxa Code
+        shell: bash
+        env:
+          KEY: ${{ secrets.FLUXA_CODE_READ_TOKEN }}
+          EDITOR: ${{ vars.FLUXA_CODE_REPO || 'PerfecSys/fluxa-code' }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "no FLUXA_CODE_READ_TOKEN secret: $EDITOR is read with this run's own token"
+            exit 0
+          fi
+          code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $KEY" "https://api.github.com/repos/$EDITOR")"
+          case "$code" in
+            200) echo "FLUXA_CODE_READ_TOKEN reads $EDITOR" ;;
+            401) echo "::error::GitHub refuses FLUXA_CODE_READ_TOKEN (HTTP 401): expired, revoked or pasted wrong; make a new one"; exit 1 ;;
+            *) echo "::error::FLUXA_CODE_READ_TOKEN doesn't reach $EDITOR (HTTP $code): it needs the editor's owner as its owner, the editor among its repositories and Contents: Read-only"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.FLUXA_CODE_REPO || 'PerfecSys/fluxa-code' }}
+          path: fluxa-code
+          token: ${{ secrets.FLUXA_CODE_READ_TOKEN || github.token }}
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2 (it keeps no v10 tag)
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --group dev
+      - name: Translations
+        run: uv run python ../fluxa-code/scripts/check_i18n.py plugins
+      # the Bíblia's tests that need its database skip: it isn't in git (the release builds it)
+      - name: The extensions' tests
+        run: uv run python -m pytest plugins -q
+
+  e2e:
+    name: the extensions in the browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: fluxa-code-plugins
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: fluxa-code-plugins
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.FLUXA_CODE_REPO || 'PerfecSys/fluxa-code' }}
+          path: fluxa-code
+          token: ${{ secrets.FLUXA_CODE_READ_TOKEN || github.token }}
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2 (it keeps no v10 tag)
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --group dev
+      - name: Chromium
+        run: uv run python -m playwright install --with-deps chromium
+      - name: Browser tests
+        run: uv run python -m pytest tests/e2e -q
+      - name: Keep the server logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-server-logs
+          path: /tmp/pytest-of-runner/**/server.log
+          if-no-files-found: ignore

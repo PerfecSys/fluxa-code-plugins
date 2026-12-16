@@ -1,0 +1,30 @@
+"""The Codex plugin's backend messages in English."""
+
+MESSAGES = {
+    "codex.notFound": "Codex isn't installed here. Install Codex (the CLI, VS Code's extension or the Codex app) and sign in with your account.",
+    "codex.cantStart": "Codex didn't start: {error}",
+    "codex.failed": "Codex answered with an error: {error}",
+    "codex.ended": "Codex closed.",
+    "codex.noAnswer": "Codex didn't answer in time ({method}).",
+    "codex.lostConversation": "Conversation not found (was the editor restarted?).",
+    "codex.notInFolder": "That conversation isn't in this folder.",
+    "codex.busy": "Codex is still working on the last message.",
+    "codex.imageTypes": "Images: PNG, JPEG, GIF or WebP.",
+    "codex.nothingWaiting": "Nothing is waiting for that answer.",
+    "codex.compacting": "Summarizing the conversation…",
+    "codex.rerouted": "Codex switched to the model {model}.",
+    "codex.modelGone": "Your account no longer offers the model Codex's settings ask for ({model}): this conversation uses {instead}. Another one: in the box's model picker, or in Settings → Codex.",
+    "codex.model": "Model: {model} (from the next message on).",
+    "codex.effort": "Effort: {effort} (from the next message on).",
+    "codex.default": "default",
+    # prompts and skills (prompts.py)
+    "codex.promptName": "A prompt's name: lower-case letters, digits, - and _ (it is typed as /name).",
+    "codex.promptExists": "/{name} already exists.",
+    "codex.skillNotZip": "Not a skill file (a .skill is a .zip).",
+    "codex.skillNoSkillMd": "The file has no skill: its SKILL.md is missing (at the top or in a folder).",
+    "codex.skillTooBig": "The skill is over 20 MB.",
+    "codex.skillBadPath": "An invalid path inside the file: {name}",
+    "codex.skillBadName": "Invalid skill name: {name} (lower-case letters, digits and hyphens).",
+    "codex.skillNoHome": "Couldn't find Codex's folder where it runs for this project.",
+    "codex.skillExists": "The skill {name} is already installed there.",
+}

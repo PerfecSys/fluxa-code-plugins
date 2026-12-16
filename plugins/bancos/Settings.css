@@ -1,0 +1,137 @@
+/* Settings → SQL: the formatter's options and its example. */
+
+/* the options two by two, each control on the row's baseline */
+.bd-fmt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--m-space-3);
+}
+
+@media (max-width: 640px) {
+  .bd-fmt-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bd-fmt-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2) var(--m-space-5, 24px);
+}
+
+/* the example, in the code editor's font and colors (material-darker) */
+.bd-fmt-preview {
+  margin: 0;
+  padding: var(--m-space-3);
+  max-height: 280px;
+  overflow: auto;
+  border-radius: var(--m-radius);
+  background: #212121;
+  color: #eeffff;
+  font-family: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 4;
+}
+
+.bd-fmt-error {
+  color: var(--m-danger);
+}
+
+.bd-fmt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+}
+
+/* the text wraps, the button doesn't */
+.bd-fmt-foot > .m-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The autocomplete's list (CodeMirror's show-hint), dark like the editor it opens in. */
+.CodeMirror-hints:has(.bd-ac) {
+  z-index: var(--m-z-dropdown, 1000);
+  min-width: 240px;
+  max-width: 560px;
+  max-height: 18em;
+  padding: 4px;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  background: #262626;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-family: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+  font-size: 13px;
+}
+
+.CodeMirror-hint.bd-ac {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: #eeffff;
+  line-height: 22px;
+}
+
+li.CodeMirror-hint-active.bd-ac {
+  background: rgba(128, 203, 196, 0.22);
+  color: #ffffff;
+}
+
+.bd-ac-icon {
+  flex: none;
+  width: 14px;
+  font-size: 12px;
+  text-align: center;
+  color: #89ddff;
+}
+
+.bd-ac.is-table .bd-ac-icon,
+.bd-ac.is-view .bd-ac-icon,
+.bd-ac.is-key .bd-ac-icon {
+  color: #ffcb6b;
+}
+
+.bd-ac.is-schema .bd-ac-icon {
+  color: #c3e88d;
+}
+
+.bd-ac.is-alias .bd-ac-icon {
+  color: #f78c6c;
+}
+
+.bd-ac.is-function .bd-ac-icon {
+  color: #82aaff;
+}
+
+.bd-ac.is-keyword .bd-ac-icon {
+  color: #c792ea;
+}
+
+.bd-ac.is-word .bd-ac-icon {
+  color: #6b6b6b;
+}
+
+.bd-ac-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.bd-ac-detail {
+  flex: none;
+  max-width: 50%;
+  margin-left: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: #8a8a8a;
+}

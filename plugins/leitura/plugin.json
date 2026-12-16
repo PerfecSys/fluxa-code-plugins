@@ -1,0 +1,22 @@
+{
+  "id": "leitura",
+  "name": {
+    "pt-BR": "Leitura",
+    "en": "Reading"
+  },
+  "version": "1.0.0",
+  "fluxaCode": ">=1.0",
+  "description": {
+    "pt-BR": "Modo leitura para quem tem dislexia: fonte, espaçamento, fundo sem brilho, régua, sílabas coloridas e leitura em voz alta de qualquer documento Markdown.",
+    "en": "A reading mode for dyslexia: font, spacing, a glare-free background, a ruler, coloured syllables and reading aloud of any Markdown document."
+  },
+  "frontend": "index.js",
+  "backend": "backend.py",
+  "styles": [
+    "assets/fonts/reading-fonts.css",
+    "Reader.css"
+  ],
+  "requires": [
+    "documentos>=1.0"
+  ]
+}

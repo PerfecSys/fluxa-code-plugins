@@ -1,0 +1,92 @@
+/* The find (and replace) box: floats over the desk's top right, in the app's
+   colors like the toolbar — not the paper's. */
+
+.bk-find {
+  position: absolute;
+  top: 8px;
+  right: 22px; /* clear of the desk's scrollbar */
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  width: min(440px, calc(100% - 32px));
+  padding: 4px 6px 4px 2px;
+  border: 1px solid var(--m-border);
+  border-radius: 8px;
+  background: var(--m-surface);
+  color: var(--m-text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+.bk-find-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.bk-find-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bk-find-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  margin-right: 2px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: var(--m-surface-muted, var(--m-surface));
+  color: var(--m-text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.bk-find-input:focus {
+  border-color: var(--m-primary);
+}
+
+.bk-find .bk-tool u {
+  text-underline-offset: 2px;
+}
+
+.bk-find-count {
+  flex: none;
+  min-width: 64px;
+  padding: 0 4px;
+  color: var(--m-text-muted);
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bk-find-count.is-empty {
+  color: var(--m-danger, #d93636);
+}
+
+.bk-find-action {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--m-text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bk-find-action:hover:not(:disabled) {
+  background: var(--m-surface-variant, rgba(127, 127, 127, 0.15));
+}
+
+.bk-find-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

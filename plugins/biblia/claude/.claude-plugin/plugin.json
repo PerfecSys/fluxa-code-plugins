@@ -1,0 +1,6 @@
+{
+  "name": "biblia",
+  "version": "1.0.0",
+  "description": "Estudo bíblico no Fluxa Code: o método (observação, contexto, original, paralelos, interpretação, aplicação), o uso das ferramentas biblia_* do editor — os textos abertos, o interlinear hebraico/grego com Strong, as referências cruzadas e as notas da unfoldingWord — e os comandos /biblia:estudo, /biblia:devocional, /biblia:perguntas, /biblia:esboco e /biblia:palavra. Bible study in the Fluxa Code, in Portuguese or English.",
+  "author": { "name": "Fluxa Code" }
+}

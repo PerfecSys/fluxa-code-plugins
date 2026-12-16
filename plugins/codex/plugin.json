@@ -1,0 +1,15 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "version": "1.0.0",
+  "fluxaCode": ">=1.0",
+  "description": {
+    "pt-BR": "O seu próprio Codex — a sua instalação, o seu login, o seu plano — na coluna dos assistentes, como no VS Code: o que a proteção dele não deixa fazer sozinho pede licença no editor, com o diff.",
+    "en": "Your own Codex — your installation, your login, your plan — in the assistants' column, as in VS Code: whatever its sandbox doesn't allow by itself asks in the editor first, with the diff."
+  },
+  "frontend": "index.js",
+  "styles": [
+    "CodexPanel.css"
+  ],
+  "backend": "backend.py"
+}

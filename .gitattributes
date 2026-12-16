@@ -1,0 +1,3 @@
+# Every text file with LF, on every system: GitHub's Windows checkout would make them CRLF, and an
+# extension's .zip would carry other files than the ones in git.
+* text=auto eol=lf

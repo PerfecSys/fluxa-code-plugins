@@ -1,0 +1,142 @@
+/* The reading column (plugins/leitura/Reader.js). The page's look comes from the --rd-* variables
+   the component sets from the reader's preferences. */
+
+.rd {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--m-surface);
+}
+
+/* the bar, the height of the window's tab rows (styles.css: --ce-tabs-h) */
+.rd-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: var(--ce-tabs-h, 38px);
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--m-border);
+  color: var(--m-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rd-tools { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.rd-tool {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--m-radius);
+  background: transparent;
+  color: var(--m-text-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+.rd-tool:hover, .rd-tool.is-active { background: var(--m-surface-muted); color: var(--m-text); }
+
+/* the settings, under the bar */
+.rd-settings {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 55%;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--m-border);
+  background: var(--m-surface);
+}
+.rd-settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; align-items: end; }
+.rd-range { display: flex; flex-direction: column; gap: 2px; font-size: var(--m-font-size-sm); }
+.rd-range-label { display: flex; justify-content: space-between; font-weight: 600; }
+.rd-range-label b { font-weight: 400; color: var(--m-text-muted); }
+.rd-range input[type="range"] { width: 100%; accent-color: var(--m-primary); }
+.rd-themes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--m-font-size-sm); }
+.rd-themes .rd-range-label { margin-right: 4px; }
+.rd-theme {
+  width: 34px;
+  height: 28px;
+  border: 2px solid var(--m-border);
+  border-radius: var(--m-radius);
+  font: 600 13px/1 Verdana, sans-serif;
+  cursor: pointer;
+}
+.rd-theme.is-active { border-color: var(--m-primary); box-shadow: 0 0 0 1px var(--m-primary); }
+.rd-switches { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.rd-wide { grid-column: 1 / -1; }
+.rd-warning { margin: 0; color: var(--m-text); border-left: 3px solid var(--m-warning); padding-left: 8px; }
+.rd-settings-foot { display: flex; align-items: flex-start; gap: 10px; }
+.rd-hint { flex: 1; font-size: var(--m-font-size-sm); color: var(--m-text-muted); }
+.rd-settings-foot .m-button { flex: none; min-height: 28px; height: 28px; padding: 0 10px; font-size: var(--m-font-size-sm); }
+
+/* the page */
+.rd-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--rd-bg);
+  outline: none;
+}
+.rd-page {
+  position: relative;
+  box-sizing: border-box;
+  max-width: var(--rd-width);
+  margin: 0 auto;
+  padding: 28px 36px 60vh;
+  font-family: var(--rd-font);
+  font-size: var(--rd-size);
+  line-height: var(--rd-lh);
+  letter-spacing: var(--rd-ls);
+  word-spacing: var(--rd-ws);
+  color: var(--rd-fg);
+  text-align: left;
+  hyphens: none;
+  overflow-wrap: break-word;
+}
+.rd-page > :first-child { margin-top: 0; }
+.rd-page p, .rd-page li, .rd-page blockquote, .rd-page pre, .rd-page table { margin: 0 0 1.1em; }
+.rd-page li { margin-bottom: 0.5em; }
+.rd-page h1, .rd-page h2, .rd-page h3, .rd-page h4, .rd-page h5, .rd-page h6 {
+  margin: 1.4em 0 0.6em;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.rd-page h1 { font-size: 1.6em; }
+.rd-page h2 { font-size: 1.35em; }
+.rd-page h3 { font-size: 1.15em; }
+.rd-page h4, .rd-page h5, .rd-page h6 { font-size: 1em; }
+.rd-page a { color: var(--rd-alt); text-decoration: none; border-bottom: 1px solid var(--rd-alt); }
+.rd-page img { max-width: 100%; height: auto; }
+.rd-page blockquote { padding-left: 1em; border-left: 4px solid var(--rd-alt); }
+.rd-page code, .rd-page pre { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; letter-spacing: 0; }
+.rd-page pre { padding: 0.8em 1em; border-radius: 6px; background: rgba(128, 128, 128, 0.15); overflow-x: auto; white-space: pre; }
+.rd-page table { border-collapse: collapse; }
+.rd-page td, .rd-page th { padding: 0.3em 0.6em; border: 1px solid rgba(128, 128, 128, 0.4); }
+.rd-page hr { border: none; border-top: 2px solid rgba(128, 128, 128, 0.4); margin: 1.5em 0; }
+/* italics are hard to read: bold instead (rd-bold), underline never */
+.rd-bold .rd-page em { font-style: normal; font-weight: 700; }
+.rd-page u { text-decoration: none; font-weight: 700; }
+
+/* the words: syllables in two colours, the vowels, the one being read */
+.rd-s2 { color: var(--rd-alt); }
+.rd-v { background: rgba(255, 140, 0, 0.22); border-radius: 2px; }
+.rd-w.rd-current, .rd-w.rd-current .rd-s { background: #ffd54a; color: #000; border-radius: 3px; box-shadow: 0 0 0 2px #ffd54a; }
+.rd-block.rd-reading { box-shadow: -6px 0 0 -2px var(--rd-alt); }
+
+/* the ruler: a band on the line, the rest dimmed */
+.rd-ruler {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: 0 0 0 200vmax var(--rd-dim);
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+}

@@ -1,0 +1,34 @@
+/* What only Codex's panel has; the rest is every assistant's (components/assistant/panel.css). */
+
+/* the plan mode's questions: the options as buttons, the user's own answer below */
+.ce-codex-question { display: flex; flex-direction: column; gap: var(--m-space-1); padding: var(--m-space-2) var(--m-space-3); }
+.ce-codex-question p { margin: 0; }
+.ce-codex-options { display: flex; flex-direction: column; gap: var(--m-space-1); }
+.ce-codex-option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer;
+  padding: var(--m-space-1) var(--m-space-2); border: 1px solid var(--m-border); border-radius: var(--m-radius-sm);
+  background: var(--m-surface); color: var(--m-text); font: inherit;
+}
+.ce-codex-option small { color: var(--m-text-muted); }
+.ce-codex-option:hover { background: var(--m-surface-muted); }
+.ce-codex-option.is-active { border-color: var(--m-primary); background: var(--m-surface-muted); }
+
+/* the work plan Codex keeps while it works (turn/plan/updated) */
+.ce-codex-todo ul { margin: 0; padding: 0 var(--m-space-3) var(--m-space-2); list-style: none; }
+.ce-codex-todo li { padding: 2px 0; }
+.ce-codex-todo li.is-completed { color: var(--m-text-muted); text-decoration: line-through; }
+.ce-codex-todo li.is-inProgress { font-weight: 600; }
+
+/* signing in with a one-time code (Codex on the company's server) */
+.ce-codex-signin { display: flex; flex-direction: column; gap: var(--m-space-2); padding: 0 var(--m-space-3) var(--m-space-3); color: var(--m-text); }
+.ce-codex-signin ol { margin: 0; padding-inline-start: 1.3em; display: flex; flex-direction: column; gap: var(--m-space-2); line-height: 1.5; }
+.ce-codex-signin p { margin: 0; }
+.ce-codex-code { display: flex; align-items: center; gap: var(--m-space-2); margin-top: var(--m-space-1); }
+.ce-codex-code code { font-size: var(--m-font-size-lg); font-weight: 600; letter-spacing: 0.08em; user-select: all; }
+
+/* the reasoning's summary: folded, a click opens it */
+.ce-codex-reasoning > button {
+  border: 0; background: none; padding: 0; cursor: pointer; font: inherit;
+  color: var(--m-text-muted); font-size: var(--m-font-size-xs);
+}
+.ce-codex-reasoning > .ce-agent-text { color: var(--m-text-muted); font-size: var(--m-font-size-sm); }
