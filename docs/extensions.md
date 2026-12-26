@@ -24,9 +24,11 @@ it as a Word page. It is the **Documents** extension (`plugins/documentos`).
   dictionary* (the folder's `dicionario.txt`, if it has one; else yours, beside the config) and
   *Ignore*; F7 goes to the next error.
 - **Word**: clicking a `.docx` in the tree offers *Edit here* — the text becomes a `.md` beside it (with
-  bold, italics, headings, lists, footnotes and images) and the `.docx` doesn't change — or *Open in
+  bold, italics, headings, lists, tables, footnotes and images) and the `.docx` doesn't change — or *Open in
   Word*. The **Word** button in the header writes the document as a `.docx` beside it (it asks before
-  replacing an existing one). Word's tables, colours and fonts don't come in.
+  replacing an existing one). From the `.docx`, the highlighter and the font of
+  a passage come in too; the text's colour, underline, letter size and the page's header and footer
+  don't.
 
 ## Reading (dyslexia)
 
