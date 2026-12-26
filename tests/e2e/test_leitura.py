@@ -102,6 +102,36 @@ def test_the_reading_column_shows_the_document_with_its_options(page, server):
     assert page.evaluate("localStorage.getItem('ce-leitura-open')") == "0"
 
 
+LINKS = """# Links
+
+[na web](https://example.com/a?b=1) e [no projeto](pagina.html), [no editor](/api/fs/raw?path=pagina.html),
+[de outro jeito](//{host}/api/fs/raw?path=pagina.html) e uma nota[^1].
+
+[^1]: O texto da nota.
+"""
+
+
+def test_a_link_never_takes_the_window_away_from_the_editor(page, server):
+    (server.root / "pagina.html").write_text("<p>uma página do projeto</p>", encoding="utf-8")
+    (server.root / "links.md").write_text(LINKS.format(host=server.url.removeprefix("http://")), encoding="utf-8")
+    opened = []
+    page.route("**/api/config/open-url", lambda r: (opened.append(r.request.post_data_json["url"]), r.fulfill(json={"opened": True})))
+    reload(page)
+    page.click("text=links.md")
+    page.wait_for_selector(".ce-editor-header")
+    page.wait_for_timeout(500)  # the column may come open from the test before
+    if not page.locator(".rd").count():
+        page.click('.ce-editor-header button:has-text("Leitura")')
+    page.wait_for_selector(".rd-page h1")
+    for text in ("no projeto", "no editor", "de outro jeito", "na web"):
+        page.click(f".rd-page a:has-text('{text}')")
+        page.wait_for_timeout(200)
+        assert page.url == f"{server.url}/" and page.locator(".rd-page").count() == 1, text
+    assert opened == ["https://example.com/a?b=1"]  # in the system's browser, and only that one
+    page.click(".rd-page .footnote-ref a")  # a note is in the page itself
+    assert page.locator(".rd-page").count() == 1 and page.url.startswith(f"{server.url}/#")
+
+
 # The browser's voices, as Windows' with only its English ones: what each reading asked for is kept.
 FAKE_SPEECH = """
 window.__voices = [{ name: "Microsoft George", lang: "en-GB" }, { name: "Microsoft Hazel", lang: "en-GB" }];

@@ -118,6 +118,19 @@ function wordSpan(word, start, opts) {
   return span;
 }
 
+// A link's address when it is somewhere on the web — null for the editor's own server, a file's name…
+function webAddress(a) {
+  return /^https?:$/.test(a.protocol) && a.origin !== location.origin ? a.href : null;
+}
+
+// In the system's browser: the desktop window has no address bar, nor a way back.
+async function openOutside(url) {
+  const res = await fetch("/api/config/open-url", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }),
+  }).catch(() => null);
+  if (!res?.ok) window.open(url, "_blank", "noopener");
+}
+
 // The Markdown as HTML in `root`, every word wrapped so it can be coloured and highlighted.
 // Returns the blocks in reading order: { el, text, words: [{ start, el }] }.
 export function renderDocument(root, text, { folder = "", syllables: syl = false, vowels = false } = {}) {
@@ -127,7 +140,12 @@ export function renderDocument(root, text, { folder = "", syllables: syl = false
     if (/^(https?:|data:|\/)/i.test(src)) continue;
     img.src = `/api/fs/raw?path=${enc(join(folder, src))}`;
   }
-  for (const a of root.querySelectorAll("a")) a.setAttribute("tabindex", "-1");
+  for (const a of root.querySelectorAll("a")) {
+    a.setAttribute("tabindex", "-1");
+    // the document's own links (a note's) and an address of the web stay links; any other would take
+    // the editor's window away from the editor
+    if (!(a.getAttribute("href") ?? "").startsWith("#") && !webAddress(a)) a.removeAttribute("href");
+  }
   const blocks = [];
   for (const el of root.querySelectorAll(BLOCKS)) {
     if (el.querySelector(BLOCKS)) continue; // a list item that holds paragraphs: those are the blocks
@@ -364,6 +382,13 @@ export function Reader({ path, content, lang, onClose, toast }) {
     else rulerTo(rulerIndex() + step);
   };
   const onClick = (e) => {
+    const link = e.target.closest?.(".rd-page a[href]");
+    const address = link && webAddress(link);
+    if (address) {
+      e.preventDefault();
+      openOutside(address);
+      return;
+    }
     if (!prefs.ruler || speech.state === "speaking") return;
     const page = pageRef.current;
     if (!page || !page.contains(e.target)) return;
