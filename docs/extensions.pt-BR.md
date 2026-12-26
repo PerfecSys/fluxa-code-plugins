@@ -24,9 +24,11 @@ página de Word. É a extensão **Documentos** (`plugins/documentos`).
   dicionário* (o `dicionario.txt` da pasta, se ela tiver um; senão o seu, ao lado do config) e
   *Ignorar*; F7 vai ao próximo erro.
 - **Word**: clicar num `.docx` na árvore oferece *Editar aqui* — o texto vira um `.md` ao lado (com
-  negrito, itálico, títulos, listas, notas de rodapé e imagens) e o `.docx` não muda — ou *Abrir no
+  negrito, itálico, títulos, listas, tabelas, notas de rodapé e imagens) e o `.docx` não muda — ou *Abrir no
   Word*. O botão **Word** do cabeçalho grava o documento como `.docx` ao lado dele (pergunta antes de
-  substituir um que já exista). Tabelas, cores e fontes do Word não entram.
+  substituir um que já exista). Do `.docx` entram também o marca-texto e a
+  fonte de um trecho; a cor do texto, o sublinhado, o tamanho da letra e o cabeçalho e o rodapé da
+  página, não.
 
 ## Leitura (dislexia)
 
