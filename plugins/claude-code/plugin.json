@@ -1,7 +1,7 @@
 {
   "id": "claude-code",
   "name": "Claude Code",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "fluxaCode": ">=1.0",
   "description": {
     "pt-BR": "O seu próprio Claude Code — a sua instalação, o seu login, o seu plano — na coluna dos assistentes, como no VS Code: cada edição e cada comando pedem licença no editor, com o diff.",
