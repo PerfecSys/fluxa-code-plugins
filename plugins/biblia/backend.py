@@ -434,7 +434,7 @@ def _tool_original(args: dict) -> str:
         if not data["words"]:
             continue
         out.append(refs.format_ref({**parsed, "verse": verse, "verse_to": verse}, books(), lang))
-        out.append("| # | original | transliteração | análise | Strong | sentido (BSB) |")
+        out.append("| # | original | transliteration | parsing | Strong | meaning (BSB) |")
         out.append("|---|---|---|---|---|---|")
         for i, w in enumerate(data["words"], 1):
             out.append(f"| {i} | {w['orig']} | {w['translit']} | {w['parsing']} | {w['strong']} | {w['gloss']} |")
@@ -504,48 +504,48 @@ def _tool_term(args: dict) -> str:
     return "\n\n".join(out)
 
 
-REF_ARG = {"type": "string", "description": "A referência, em português ou inglês: 'Jo 3:16', 'João 3.16-18', 'John 3:16', 'Sl 23', 'Rm 8'."}
-LANG_ARG = {"type": "string", "description": "pt-BR ou en (padrão: o idioma da interface)."}
-VERSION_ARG = {"type": "string", "description": "A tradução: bsb, web, kjv, ult, ust (inglês), ulb, blivre (português). Padrão: a principal do idioma."}
+REF_ARG = {"type": "string", "description": "The reference, in Portuguese or English: 'Jo 3:16', 'João 3.16-18', 'John 3:16', 'Sl 23', 'Rm 8'."}
+LANG_ARG = {"type": "string", "description": "pt-BR or en (default: the interface's language)."}
+VERSION_ARG = {"type": "string", "description": "The translation: bsb, web, kjv, ult, ust (English), ulb, blivre (Portuguese). Default: the language's main one."}
 
 
 def agent_tools() -> list[dict[str, Any]]:
     return [
         {"name": "biblia_passagem", "read_only": True, "run": _tool_passage,
-         "description": "O texto de uma passagem bíblica numa tradução aberta (BSB, WEB, KJV, ULT, UST em inglês; "
-                        "ULB e Bíblia Livre em português). Cite SEMPRE por esta ferramenta, nunca de memória. "
-                        "todas=true traz todas as traduções do idioma, lado a lado.",
+         "description": "The text of a Bible passage in an open translation (BSB, WEB, KJV, ULT, UST in English; "
+                        "ULB and Bíblia Livre in Portuguese). ALWAYS quote through this tool, never from memory. "
+                        "todas=true brings every translation of the language, side by side.",
          "input": {"type": "object", "required": ["referencia"], "properties": {
              "referencia": REF_ARG, "versao": VERSION_ARG, "idioma": LANG_ARG,
-             "todas": {"type": "boolean", "description": "Todas as traduções do idioma."}}}},
+             "todas": {"type": "boolean", "description": "Every translation of the language."}}}},
         {"name": "biblia_buscar", "read_only": True, "run": _tool_search,
-         "description": "Busca versículos por palavras (sem ligar para acentos; 'frase entre aspas' busca a frase; "
-                        "palavra* o começo) numa tradução. Devolve referência e trecho.",
+         "description": "Finds verses by words (accents don't matter; 'a phrase in quotes' finds the phrase; "
+                        "word* its beginning) in one translation. Gives the reference and an excerpt.",
          "input": {"type": "object", "required": ["texto"], "properties": {
              "texto": {"type": "string"}, "versao": VERSION_ARG, "idioma": LANG_ARG,
-             "limite": {"type": "integer", "description": "Máximo de resultados (padrão 30, até 200)."}}}},
+             "limite": {"type": "integer", "description": "The most results (default 30, up to 200)."}}}},
         {"name": "biblia_original", "read_only": True, "run": _tool_original,
-         "description": "O versículo no original (hebraico/aramaico ou grego), palavra por palavra: forma, "
-                        "transliteração, análise morfológica, número de Strong e o sentido na BSB. Use para "
-                        "estudo de palavras e para conferir o que a tradução diz.",
+         "description": "The verse in the original (Hebrew/Aramaic or Greek), word by word: form, "
+                        "transliteration, morphological parsing, Strong's number and the meaning in the BSB. Use it "
+                        "for word studies and to check what the translation says.",
          "input": {"type": "object", "required": ["referencia"], "properties": {"referencia": REF_ARG, "idioma": LANG_ARG}}},
         {"name": "biblia_lexico", "read_only": True, "run": _tool_lexicon,
-         "description": "O verbete de Strong de uma palavra (H1234 hebraico, G5678 grego): lema, pronúncia, "
-                        "derivação, definição, como a KJV traduz, quantas vezes ocorre, os sentidos mais comuns "
-                        "e ocorrências.",
+         "description": "A word's Strong's entry (H1234 Hebrew, G5678 Greek): lemma, pronunciation, "
+                        "derivation, definition, how the KJV translates it, how many times it occurs, the most "
+                        "common meanings and occurrences.",
          "input": {"type": "object", "required": ["strong"], "properties": {
              "strong": {"type": "string", "description": "H7225, G26…"}, "idioma": LANG_ARG}}},
         {"name": "biblia_referencias", "read_only": True, "run": _tool_xrefs,
-         "description": "Referências cruzadas de um versículo (as mais votadas no OpenBible.info), com o texto.",
+         "description": "A verse's cross references (the most voted on OpenBible.info), with their text.",
          "input": {"type": "object", "required": ["referencia"], "properties": {"referencia": REF_ARG, "versao": VERSION_ARG, "idioma": LANG_ARG}}},
         {"name": "biblia_notas", "read_only": True, "run": _tool_notes,
-         "description": "As notas de estudo da unfoldingWord para uma passagem (termos, figuras de linguagem, "
-                        "contexto, traduções alternativas) e as perguntas de compreensão com resposta. Em "
-                        "português quando há; senão em inglês. Versículo 0 (ou só o capítulo) traz a introdução.",
+         "description": "unfoldingWord's study notes for a passage (terms, figures of speech, context, "
+                        "alternative translations) and the comprehension questions with their answers. In "
+                        "Portuguese when there are any; else in English. Verse 0 (or the chapter alone) brings the introduction.",
          "input": {"type": "object", "required": ["referencia"], "properties": {"referencia": REF_ARG, "idioma": LANG_ARG}}},
         {"name": "biblia_termo", "read_only": True, "run": _tool_term,
-         "description": "O verbete de um termo-chave, nome ou conceito bíblico (translationWords da unfoldingWord): "
-                        "definição, usos e sugestões de tradução.",
+         "description": "The entry of a biblical key term, name or concept (unfoldingWord's translationWords): "
+                        "definition, uses and translation suggestions.",
          "input": {"type": "object", "required": ["termo"], "properties": {
-             "termo": {"type": "string", "description": "graça, aliança, Jerusalém, justificação…"}, "idioma": LANG_ARG}}},
+             "termo": {"type": "string", "description": "grace, covenant, Jerusalem… (in Portuguese: graça, aliança, Jerusalém…)"}, "idioma": LANG_ARG}}},
     ]

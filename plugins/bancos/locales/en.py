@@ -26,6 +26,7 @@ MESSAGES = {
     "bancos.connectionNotFound": "Connection not found.",
     "bancos.vaultManaged": "This connection belongs to the company's vault: its administrator changes it, there.",
     "bancos.vaultNotConnection": "The vault's {name} bundle doesn't describe a database connection (no KIND).",
+    "bancos.vaultNotGiven": "The company's vault didn't give the connection \"{name}\": {error}",
     "bancos.pgAborted": "the PostgreSQL transaction was aborted: Rollback (its changes are lost).",
     "bancos.cancelled": "Command cancelled.",
     "bancos.load.pending": "This connection has uncommitted changes: Commit or Rollback before loading the CSV (the load is all or nothing).",

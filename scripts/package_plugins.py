@@ -28,7 +28,7 @@ def package(plugin: str) -> Path:
     folder = PLUGINS / plugin
     needed = NEEDED.get(plugin)
     if needed and not (folder / needed).is_file():
-        sys.exit(f"{plugin}: falta {needed} (python3 scripts/build_bible_data.py --download --pack)")
+        sys.exit(f"{plugin}: {needed} is missing (python3 scripts/build_bible_data.py --download --pack)")
     out = ROOT / "dist" / f"{plugin}-{version(plugin)}.zip"
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:

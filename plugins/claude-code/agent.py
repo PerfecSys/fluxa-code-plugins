@@ -1190,10 +1190,8 @@ def _replay(agent: _Agent, path: Path) -> None:
         start = len(events) - MAX_REPLAY
         cut = next((i for i in range(start, len(events)) if events[i]["kind"] == "user"), start)
         hidden = sum(e["kind"] == "user" for e in events[:cut])
-        count = ("" if not hidden else " (1 mensagem sua)" if hidden == 1
-                 else f" ({hidden} mensagens suas)")
-        note = (f"O começo da conversa ficou fora da tela{count} — o Claude Code continua "
-                "lembrando dele.")
+        note = (t("agent.startHidden") if not hidden else t("agent.startHiddenOne") if hidden == 1
+                else t("agent.startHiddenMany", count=hidden))
         events = [{"kind": "note", "text": note}, *events[cut:]]
     agent.emit({"kind": "history", "events": events})
 

@@ -477,7 +477,7 @@ class _Reader:
         try:
             self.zip = zipfile.ZipFile(io.BytesIO(data))
         except (zipfile.BadZipFile, ValueError, TypeError):
-            raise DocxError("doc.notDocx", "O arquivo não é um .docx válido (o formato .doc antigo não é suportado).")
+            raise DocxError("doc.notDocx", "The file is not a valid .docx (the old .doc format is not supported).")
         self.parts = {name.lower(): name for name in self.zip.namelist()}
         self.stem = _filename_stem(filename)
         self.prefix = _slug(self.stem)
@@ -492,7 +492,7 @@ class _Reader:
                           if typ.endswith("/core-properties") and not ext), "docProps/core.xml")
         self.doc_root = self._xml(self.main)
         if self.doc_root is None or self.doc_root.find(_w("body")) is None:
-            raise DocxError("doc.noMainPart", "O .docx não tem o documento principal (word/document.xml).")
+            raise DocxError("doc.noMainPart", "The .docx has no main document (word/document.xml).")
         self.doc_rels = self._rels(self.main)
         self.styles = _Styles(self._xml(self._related("styles")))
         self.numbering = _Numbering(self._xml(self._related("numbering")), self.styles)

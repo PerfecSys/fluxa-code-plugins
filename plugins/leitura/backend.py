@@ -1,17 +1,17 @@
-"""Leitura: as vozes neurais, por um programa à parte (vozes/vozes.py).
+"""Leitura: the neural voices, through a program of their own (vozes/vozes.py).
 
-As vozes do sistema a página usa sozinha (speechSynthesis). As neurais — Kokoro e Piper — rodam
-noutro Python, o do ambiente que vozes/instalar.ps1 cria em %USERPROFILE%\\fluxa-vozes (ou onde
-FLUXA_VOZES disser): as bibliotecas delas não estão no editor, e algumas são GPL. Sem esse
-ambiente, não há voz neural, e a Leitura fica com as do sistema.
+The system's voices the page uses by itself (speechSynthesis). The neural ones — Kokoro and Piper — run
+in another Python, that of the environment vozes/instalar.ps1 makes in %USERPROFILE%\\fluxa-vozes (or where
+FLUXA_VOZES says): their libraries are not in the editor, and some are GPL. Without that
+environment there is no neural voice, and Leitura keeps to the system's.
 
-O programa é ligado na primeira vez que a página pergunta e fica ligado, com os modelos carregados,
-até o editor fechar (shutdown). Um pedido de cada vez: o programa responde na ordem.
+The program starts the first time the page asks and stays on, with the models loaded, until the
+editor closes (shutdown). One request at a time: the program answers in order.
 
-    GET  /api/plugins/leitura/vozes      {"vozes": [{"id", "nome", "lang"}…]}  (vazio sem o ambiente)
-    POST /api/plugins/leitura/preparar   {"voz"} → carrega o modelo antes do primeiro play
-    POST /api/plugins/leitura/falar      {"voz", "texto"} → o áudio (audio/wav); no cabeçalho
-                                         X-Palavras, [[letra, segundos]…]: quando cada palavra começa
+    GET  /api/plugins/leitura/vozes      {"vozes": [{"id", "nome", "lang"}…]}  (empty without the environment)
+    POST /api/plugins/leitura/preparar   {"voz"} → loads the model before the first play
+    POST /api/plugins/leitura/falar      {"voz", "texto"} → the sound (audio/wav); in the X-Palavras
+                                         header, [[letter, seconds]…]: when each word starts
 """
 
 import json
@@ -36,7 +36,7 @@ add_folder(Path(__file__).resolve().parent / "locales")  # this plugin's message
 router = APIRouter()
 
 PROGRAMA = Path(__file__).resolve().parent / "vozes" / "vozes.py"
-ESPERA = {"vozes": 30, "preparar": 300, "falar": 180}  # segundos; o primeiro Kokoro carrega o torch
+ESPERA = {"vozes": 30, "preparar": 300, "falar": 180}  # seconds; the first Kokoro loads torch
 
 _lock = threading.Lock()
 _proc: subprocess.Popen | None = None
@@ -48,7 +48,7 @@ def pasta() -> Path:
 
 
 def python() -> Path | None:
-    """O Python do ambiente das vozes, se ele existe."""
+    """The Python of the voices' environment, if there is one."""
     exe = pasta() / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     return exe if exe.exists() else None
 
@@ -56,7 +56,7 @@ def python() -> Path | None:
 def _ler(proc: subprocess.Popen, linhas: "queue.Queue[bytes]") -> None:
     for linha in proc.stdout:
         linhas.put(linha)
-    linhas.put(b"")  # o programa saiu
+    linhas.put(b"")  # the program ended
 
 
 def _ligar() -> subprocess.Popen:
@@ -66,7 +66,7 @@ def _ligar() -> subprocess.Popen:
         raise http_error(404, "rd.neuralMissing", folder=str(pasta()))
     env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH")}
     env.update(FLUXA_VOZES=str(pasta()), PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-    # o que as bibliotecas escrevem vai para o log: avisos, e o erro de um travamento
+    # what the libraries write goes to the log: warnings, and the error of a crash
     with open(pasta() / "vozes.log", "ab") as log:
         _proc = subprocess.Popen([str(exe), "-u", str(PROGRAMA)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=log, env=env, cwd=str(pasta()), creationflags=NO_WINDOW)
@@ -83,8 +83,8 @@ def _parar() -> None:
 
 
 def _pedir(pedido: dict) -> dict:
-    """Um pedido ao programa e a resposta dele. Um programa que saiu é ligado de novo, uma vez;
-    um que não responde no tempo é parado."""
+    """A request to the program and its answer. A program that ended is started again, once;
+    one that doesn't answer in time is stopped."""
     with _lock:
         for tentativa in (1, 2):
             proc = _proc if _proc is not None and _proc.poll() is None else _ligar()
@@ -105,7 +105,7 @@ def _pedir(pedido: dict) -> dict:
             _parar()
             if tentativa == 2:
                 raise http_error(502, "rd.neuralExited", log=str(pasta() / "vozes.log"))
-    raise AssertionError  # não chega aqui
+    raise AssertionError  # never gets here
 
 
 class Fala(BaseModel):

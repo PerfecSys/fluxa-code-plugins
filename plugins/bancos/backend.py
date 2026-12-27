@@ -328,7 +328,7 @@ def rollback(body: RefBody):
 
 class QueryFileBody(BaseModel):
     ref: str
-    hint: str = "Ctrl+Enter executa o comando do cursor (ou a seleção); Ctrl+Shift+Enter, o arquivo todo."
+    hint: str = "Ctrl+Enter runs the statement at the cursor (or the selection); Ctrl+Shift+Enter, the whole file."
 
 
 @router.post("/query-file")

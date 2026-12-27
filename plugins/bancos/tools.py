@@ -50,6 +50,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from i18n import t
 from routers.fs import _workspace_root
 
 from . import engines, store
@@ -120,9 +121,9 @@ def _vault_only() -> bool:
     return _policy().get("assistant_connections") == "vault"
 
 
-VAULT_ONLY = ("A política da empresa só libera aos assistentes de IA as conexões do cofre da empresa, e \"{name}\" "
-              "é uma conexão que o usuário cadastrou à mão. Não peça a senha nem outra forma de entrar — diga ao "
-              "usuário que este banco não está liberado para assistentes.")
+VAULT_ONLY = ("The company's policy lets AI assistants reach only the connections of the company's vault, and "
+              "\"{name}\" is one the user registered by hand. Don't ask for the password or for another way in — "
+              "tell the user that this database is not open to assistants.")
 
 
 def _resolve(name: str) -> dict[str, Any]:
@@ -136,8 +137,8 @@ def _resolve(name: str) -> dict[str, Any]:
                 raise ToolError(VAULT_ONLY.format(name=c["name"]), blocked=True, reason="policy_vault_only")
             return c
     reachable = [c for c in items if not vault_only or store.is_vault(c["ref"])]
-    names = ", ".join(f"\"{c['name']}\"" for c in reachable) or "nenhuma — o usuário cria na aba Bancos"
-    raise ToolError(f"Não há conexão \"{wanted}\". As conexões são: {names}.")
+    names = ", ".join(f"\"{c['name']}\"" for c in reachable) or 'none — the user creates them in the Databases tab ("Bancos" in Portuguese)'
+    raise ToolError(f"There is no connection \"{wanted}\". The connections are: {names}.")
 
 
 def _workspace():
@@ -160,9 +161,12 @@ def known_password(ref: str) -> str | None:
     return store.get_secret(ref) or TYPED.get(session_key(ref))
 
 
-NO_ASSISTANT = ("A conexão \"{name}\" é do cofre da empresa e o administrador não cadastrou nela uma conta para "
-                "assistentes de IA: este banco não está liberado para você. Não peça a senha nem outra forma de "
-                "entrar — diga ao usuário que o acesso depende do administrador do cofre.")
+NO_ASSISTANT = ("The connection \"{name}\" is of the company's vault, and its administrator registered no account "
+                "for AI assistants in it: this database is not open to you. Don't ask for the password or for "
+                "another way in — tell the user that access depends on the vault's administrator.")
+
+
+VAULT_NOT_GIVEN = "The company's vault didn't give the connection \"{name}\": {error}"
 
 
 # --- for the extensions that open sessions of their own ---------------------------------------
@@ -219,8 +223,10 @@ def opening(conn: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
             if role == "assistant" and exc.status_code == 403:
                 raise ToolError(NO_ASSISTANT.format(name=conn["name"]), blocked=True, connection=conn["name"],
                                 scope=conn["scope"], reason="no_assistant_account") from exc
-            raise ToolError(f"O cofre da empresa não entregou a conexão \"{conn['name']}\": {exc.detail}",
-                            connection=conn["name"], scope=conn["scope"]) from exc
+            # the person reads it on an extension's screen; an assistant, as the tool's answer
+            said = (t("bancos.vaultNotGiven", name=conn["name"], error=exc.detail) if role == "person"
+                    else VAULT_NOT_GIVEN.format(name=conn["name"], error=exc.detail))
+            raise ToolError(said, connection=conn["name"], scope=conn["scope"]) from exc
     return conn, known_password(conn["ref"])
 
 
@@ -241,11 +247,11 @@ def _vault_session(conn: dict[str, Any]) -> Session:
     except HTTPException as exc:
         if exc.status_code == 403:
             raise ToolError(NO_ASSISTANT.format(name=conn["name"]), blocked=True, reason="no_assistant_account") from exc
-        raise ToolError(f"O cofre da empresa não entregou a conexão \"{conn['name']}\": {exc.detail}") from exc
+        raise ToolError(VAULT_NOT_GIVEN.format(name=conn["name"], error=exc.detail)) from exc
     try:
         return engines.open_session({**info, "autocommit": False}, password, _workspace())
     except DatabaseError as exc:
-        raise ToolError(f"Não conectou em \"{conn['name']}\" com a conta dos assistentes: {exc}") from exc
+        raise ToolError(f"Couldn't connect to \"{conn['name']}\" with the assistants' account: {exc}") from exc
 
 
 def _session(conn: dict[str, Any]) -> Session:
@@ -263,12 +269,12 @@ def _session(conn: dict[str, Any]) -> Session:
             return session
         password = known_password(conn["ref"])
         if conn["kind"] != "sqlite" and not password:
-            raise ToolError(f"A conexão \"{conn['name']}\" pede senha e ela não está guardada. Peça ao "
-                            "usuário para conectar nela no editor (aba Bancos) e tente de novo.")
+            raise ToolError(f"The connection \"{conn['name']}\" asks for a password and it isn't stored. Ask the "
+                            "user to connect to it in the editor (the Databases tab, \"Bancos\" in Portuguese) and try again.")
         try:
             session = engines.open_session({**conn, "autocommit": False}, password, _workspace())
         except DatabaseError as exc:
-            raise ToolError(f"Não conectou em \"{conn['name']}\": {exc}") from exc
+            raise ToolError(f"Couldn't connect to \"{conn['name']}\": {exc}") from exc
         SESSIONS[key] = session
         return session
 
@@ -292,23 +298,23 @@ def _report(results: list[dict[str, Any]], limit: int) -> str:
     """The results as Claude Code reads them: a table per query, a line per change."""
     out = []
     for i, r in enumerate(results, 1):
-        head = f"Comando {i}: {r['sql'].splitlines()[0][:80]}"
+        head = f"Statement {i}: {r['sql'].splitlines()[0][:80]}"
         if r.get("error"):
-            out.append(f"{head}\nERRO: {r['error']}")
+            out.append(f"{head}\nERROR: {r['error']}")
         elif r.get("columns"):
             rows = r["rows"]
             cols = [c["name"] for c in r["columns"]]
             table = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
             table += ["| " + " | ".join(_cell(v) for v in row) + " |" for row in rows]
-            more = f" (só as primeiras {limit}; há mais — peça mais linhas ou filtre)" if r.get("more") else ""
-            out.append(f"{head}\n{len(rows)} linha(s){more}:\n" + "\n".join(table))
+            more = f" (only the first {limit}; there are more — ask for more rows or filter)" if r.get("more") else ""
+            out.append(f"{head}\n{len(rows)} row(s){more}:\n" + "\n".join(table))
         elif r.get("rowcount") is not None and r["kind"] != "ddl":
-            out.append(f"{head}\n{r['rowcount']} linha(s) alterada(s).")
+            out.append(f"{head}\n{r['rowcount']} row(s) changed.")
         else:
-            out.append(f"{head}\nExecutado.")
+            out.append(f"{head}\nExecuted.")
         if r.get("output"):  # what the PL/SQL printed (DBMS_OUTPUT)
             lines = r["output"]
-            cut = f"\n… (+{len(lines) - OUTPUT_LINES} linhas)" if len(lines) > OUTPUT_LINES else ""
+            cut = f"\n… (+{len(lines) - OUTPUT_LINES} lines)" if len(lines) > OUTPUT_LINES else ""
             out[-1] += "\nDBMS_OUTPUT:\n" + "\n".join(lines[:OUTPUT_LINES]) + cut
     return "\n\n".join(out)
 
@@ -316,7 +322,7 @@ def _report(results: list[dict[str, Any]], limit: int) -> str:
 def _statements(conn: dict[str, Any], sql: str):
     statements = split(sql or "", conn["kind"])
     if not statements:
-        raise ToolError("Não há comando SQL para executar.")
+        raise ToolError("There is no SQL statement to run.")
     return statements
 
 
@@ -325,25 +331,22 @@ def _statements(conn: dict[str, Any], sql: str):
 def connections(_args: dict[str, Any]) -> str:
     items = store.all_connections()
     if not items:
-        return "Nenhuma conexão configurada. O usuário cria as conexões na aba Bancos do editor."
+        return "No connection is set up. The user creates them in the editor's Databases tab (\"Bancos\" in Portuguese)."
     vault_only = _vault_only()
     lines = [_vault_line(c) if store.is_vault(c["ref"]) else
              f"- \"{c['name']}\" — {engines_label(c['kind'])}"
-             f"{', do projeto' if c['scope'] == 'project' else ', global'}"
-             + (": NÃO liberada para assistentes de IA (a política da empresa só libera as do cofre)" if vault_only else
-                f"{', usuário ' + c['user'] if c.get('user') else ''}"
-                f"{'' if c.get('hasPassword') or c['kind'] == 'sqlite' else ' (senha não guardada)'}") for c in items]
-    return "Conexões de banco do editor (use o nome em \"conexao\"):\n" + "\n".join(lines)
-
-
-ENVIRONMENTS = {"production": "produção", "staging": "homologação", "development": "desenvolvimento"}
+             f"{', of the project' if c['scope'] == 'project' else ', global'}"
+             + (": NOT open to AI assistants (the company's policy opens only the vault's)" if vault_only else
+                f"{', user ' + c['user'] if c.get('user') else ''}"
+                f"{'' if c.get('hasPassword') or c['kind'] == 'sqlite' else ' (password not stored)'}") for c in items]
+    return "The editor's database connections (give the name as \"conexao\"):\n" + "\n".join(lines)
 
 
 def _vault_line(c: dict[str, Any]) -> str:
-    where = ENVIRONMENTS.get(c.get("environment") or "", c.get("environment") or "")
-    reach = ("você entra com a conta própria dos assistentes" if c.get("assistant")
-             else "NÃO liberada para assistentes de IA (sem conta sua cadastrada)")
-    return (f"- \"{c['name']}\" — {engines_label(c['kind'])}, do cofre da empresa"
+    where = c.get("environment") or ""
+    reach = ("you sign in with the assistants' own account" if c.get("assistant")
+             else "NOT open to AI assistants (no account of yours registered)")
+    return (f"- \"{c['name']}\" — {engines_label(c['kind'])}, of the company's vault"
             f"{', ' + where if where else ''}: {reach}")
 
 
@@ -362,21 +365,21 @@ def structure(args: dict[str, Any]) -> str:
             schema = schemas[0]["label"] if schemas else ""
         match = next((s for s in schemas if s["label"].casefold() == schema.casefold()), None)
         if match is None:
-            return f"Não há o esquema \"{schema}\". Esquemas: " + ", ".join(s["label"] for s in schemas)
+            return f"There is no schema \"{schema}\". Schemas: " + ", ".join(s["label"] for s in schemas)
         tables, views = (engines.tree(session, g["id"]) for g in engines.tree(session, match["id"]))
         if not table:
             others = [s["label"] for s in schemas if s is not match]
-            return (f"Esquema {match['label']} ({engines_label(conn['kind'])}).\n"
-                    f"Tabelas: {', '.join(t['label'] for t in tables) or '(nenhuma)'}\n"
-                    f"Views: {', '.join(v['label'] for v in views) or '(nenhuma)'}"
-                    + (f"\nOutros esquemas: {', '.join(others)}" if others else ""))
+            return (f"Schema {match['label']} ({engines_label(conn['kind'])}).\n"
+                    f"Tables: {', '.join(t['label'] for t in tables) or '(none)'}\n"
+                    f"Views: {', '.join(v['label'] for v in views) or '(none)'}"
+                    + (f"\nOther schemas: {', '.join(others)}" if others else ""))
         obj = next((t for t in tables + views if t["label"].casefold() == table.casefold()), None)
         if obj is None:
-            return f"Não há \"{table}\" em {match['label']}. Tabelas: " + ", ".join(t["label"] for t in tables)
+            return f"There is no \"{table}\" in {match['label']}. Tables: " + ", ".join(t["label"] for t in tables)
         cols = engines.tree(session, obj["id"])
-        lines = [f"- {c['label']} {c['dataType']}{' NOT NULL' if c['notNull'] else ''}{' (chave)' if c['key'] else ''}"
+        lines = [f"- {c['label']} {c['dataType']}{' NOT NULL' if c['notNull'] else ''}{' (key)' if c['key'] else ''}"
                  for c in cols]
-        return f"{match['label']}.{obj['label']} ({'view' if obj['type'] == 'view' else 'tabela'}):\n" + "\n".join(lines)
+        return f"{match['label']}.{obj['label']} ({'view' if obj['type'] == 'view' else 'table'}):\n" + "\n".join(lines)
     finally:
         with session.lock:
             session.db.rollback()
@@ -387,8 +390,8 @@ def query(args: dict[str, Any]) -> str:
     statements = _statements(conn, args.get("sql", ""))
     writes = [s for s in statements if s.kind != "read"]
     if writes:
-        raise ToolError("bancos_consultar só lê (SELECT, WITH, EXPLAIN…). Para alterar dados ou a "
-                        "estrutura use bancos_executar — o usuário aprova no editor. Comando: "
+        raise ToolError("bancos_consultar only reads (SELECT, WITH, EXPLAIN…). To change data or the "
+                        "structure use bancos_executar — the user approves it in the editor. Statement: "
                         + writes[0].text.splitlines()[0][:120])
     cap = int(_policy().get("assistant_max_rows") or 0) or MAX_ROWS  # the company's limit, when it set one
     limit = max(1, min(int(args.get("linhas") or ROWS), MAX_ROWS, cap))
@@ -424,8 +427,8 @@ def execute(args: dict[str, Any]) -> str:
     _note(statements=len(statements), committed=not failed)
     text = _report(results, ROWS)
     if failed:
-        raise ToolError(text + "\n\nNada foi gravado (rollback).")
-    return text + "\n\nAlterações gravadas (commit)."
+        raise ToolError(text + "\n\nNothing was saved (rollback).")
+    return text + "\n\nChanges saved (commit)."
 
 
 PLANNABLE = re.compile(r"\s*\(*\s*(SELECT|WITH|INSERT|UPDATE|DELETE|MERGE)\b", re.IGNORECASE)
@@ -435,11 +438,11 @@ def plan(args: dict[str, Any]) -> str:
     conn = _resolve(args.get("conexao", ""))
     statements = _statements(conn, args.get("sql", ""))
     if len(statements) != 1:
-        raise ToolError("bancos_plano explica um comando por vez.")
+        raise ToolError("bancos_plano explains one statement at a time.")
     text = statements[0].text
     if not PLANNABLE.match(text):
-        raise ToolError("bancos_plano explica SELECT, WITH, INSERT, UPDATE, DELETE ou MERGE (sem EXPLAIN na "
-                        "frente: a ferramenta põe). Comando: " + text.splitlines()[0][:120])
+        raise ToolError("bancos_plano explains SELECT, WITH, INSERT, UPDATE, DELETE or MERGE (without EXPLAIN "
+                        "in front: the tool adds it). Statement: " + text.splitlines()[0][:120])
     session = _session(conn)
     if conn["kind"] == "oracle":
         sid = f"ce{uuid.uuid4().hex[:12]}"
@@ -451,7 +454,7 @@ def plan(args: dict[str, Any]) -> str:
                 cur.execute("SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', :1, 'TYPICAL'))", [sid])
                 lines = [row[0] for row in cur.fetchall()]
             except Exception as exc:  # noqa: BLE001 — what Oracle said
-                raise ToolError(f"O Oracle não explicou o comando: {engines.friendly(exc)}") from exc
+                raise ToolError(f"Oracle didn't explain the statement: {engines.friendly(exc)}") from exc
             finally:
                 cur.close()
                 session.db.rollback()  # PLAN_TABLE keeps nothing
@@ -473,7 +476,7 @@ def plan(args: dict[str, Any]) -> str:
                 finally:
                     cur.execute("SET SHOWPLAN_TEXT OFF")
             except Exception as exc:  # noqa: BLE001 — what SQL Server said
-                raise ToolError(f"O SQL Server não explicou o comando: {engines.friendly(exc)}") from exc
+                raise ToolError(f"SQL Server didn't explain the statement: {engines.friendly(exc)}") from exc
             finally:
                 cur.close()
                 session.db.rollback()
@@ -487,17 +490,17 @@ def plan(args: dict[str, Any]) -> str:
                     cur.execute(prefix + text)
                     rows = cur.fetchall()
                 except Exception as exc:  # noqa: BLE001
-                    raise ToolError(f"O banco não explicou o comando: {engines.friendly(exc)}") from exc
+                    raise ToolError(f"The database didn't explain the statement: {engines.friendly(exc)}") from exc
                 finally:
                     cur.close()
         finally:
             engines.end_transaction(session, commit=False)
             engines.read_only(session, False)
         lines = [" | ".join(str(v) for v in row) for row in rows]
-    return "Plano de execução (o comando não foi executado):\n" + "\n".join(lines)
+    return "Execution plan (the statement was not run):\n" + "\n".join(lines)
 
 
-CONNECTION = {"type": "string", "description": "O nome da conexão (veja bancos_conexoes)."}
+CONNECTION = {"type": "string", "description": "The connection's name (see bancos_conexoes)."}
 
 
 def _reads(_args: dict[str, Any]) -> bool:
@@ -517,41 +520,41 @@ def agent_tools() -> list[dict[str, Any]]:
 def _tools() -> list[dict[str, Any]]:
     return [
         {"name": "bancos_conexoes", "read_only": True, "run": connections,
-         "description": "Lista as conexões de banco de dados configuradas no editor (Oracle, PostgreSQL, "
-                        "MySQL, SQL Server, SQLite). Use antes das outras ferramentas bancos_*.",
+         "description": "Lists the database connections set up in the editor (Oracle, PostgreSQL, "
+                        "MySQL, SQL Server, SQLite). Use it before the other bancos_* tools.",
          "input": {"type": "object", "properties": {}}},
         {"name": "bancos_estrutura", "read_only": _reads, "run": structure,
-         "description": "A estrutura de um banco: sem esquema nem tabela, os esquemas e as tabelas/views do "
-                        "esquema do usuário; com tabela, as colunas (tipo, NOT NULL, chave).",
+         "description": "A database's structure: with no schema or table, the schemas and the tables/views of the "
+                        "user's schema; with a table, its columns (type, NOT NULL, key).",
          "input": {"type": "object", "required": ["conexao"], "properties": {
              "conexao": CONNECTION,
-             "esquema": {"type": "string", "description": "O esquema (opcional; padrão: o do usuário)."},
-             "tabela": {"type": "string", "description": "Uma tabela ou view (opcional)."}}}},
+             "esquema": {"type": "string", "description": "The schema (optional; default: the user's)."},
+             "tabela": {"type": "string", "description": "A table or view (optional)."}}}},
         {"name": "bancos_consultar", "read_only": _reads, "run": query,
-         "description": "Executa SQL que só lê (SELECT, WITH, EXPLAIN) numa transação somente leitura e "
-                        "devolve as linhas como tabela. Vários comandos separados por ; rodam em ordem. "
-                        "Use o dialeto do banco (Oracle: FETCH FIRST n ROWS ONLY; SQL Server: TOP n; "
-                        "MySQL: LIMIT n; sem ; dentro de blocos). "
-                        "Para o plano de execução use bancos_plano (no Oracle, EXPLAIN PLAN não roda aqui).",
+         "description": "Runs SQL that only reads (SELECT, WITH, EXPLAIN) in a read-only transaction and "
+                        "gives the rows back as a table. Several statements separated by ; run in order. "
+                        "Use the database's dialect (Oracle: FETCH FIRST n ROWS ONLY; SQL Server: TOP n; "
+                        "MySQL: LIMIT n; no ; inside blocks). "
+                        "For the execution plan use bancos_plano (in Oracle, EXPLAIN PLAN doesn't run here).",
          "input": {"type": "object", "required": ["conexao", "sql"], "properties": {
              "conexao": CONNECTION,
-             "sql": {"type": "string", "description": "O SQL."},
-             "linhas": {"type": "integer", "description": f"Máximo de linhas por consulta (padrão {ROWS}, até {MAX_ROWS})."}}}},
+             "sql": {"type": "string", "description": "The SQL."},
+             "linhas": {"type": "integer", "description": f"The most rows per query (default {ROWS}, up to {MAX_ROWS})."}}}},
         {"name": "bancos_plano", "read_only": _reads, "run": plan,
-         "description": "O plano de execução de um comando, sem executá-lo: Oracle (EXPLAIN PLAN + "
+         "description": "A statement's execution plan, without running it: Oracle (EXPLAIN PLAN + "
                         "DBMS_XPLAN), PostgreSQL (EXPLAIN), MySQL (EXPLAIN FORMAT=TREE), SQL Server "
-                        "(SHOWPLAN_TEXT) e SQLite (EXPLAIN QUERY PLAN). Um SELECT, WITH, "
-                        "INSERT, UPDATE, DELETE ou MERGE, sem EXPLAIN na frente.",
+                        "(SHOWPLAN_TEXT) and SQLite (EXPLAIN QUERY PLAN). One SELECT, WITH, "
+                        "INSERT, UPDATE, DELETE or MERGE, without EXPLAIN in front.",
          "input": {"type": "object", "required": ["conexao", "sql"], "properties": {
              "conexao": CONNECTION,
-             "sql": {"type": "string", "description": "O comando a explicar."}}}},
+             "sql": {"type": "string", "description": "The statement to explain."}}}},
         {"name": "bancos_executar", "read_only": False, "run": execute,
-         "description": "Executa SQL que altera dados ou a estrutura (INSERT, UPDATE, DELETE, MERGE, CREATE, "
-                        "ALTER, DROP, blocos PL/SQL). O usuário vê o SQL e aprova no editor antes. Se tudo der "
-                        "certo, faz commit; se um comando falhar, faz rollback de todos. Em Oracle, separe "
-                        "blocos PL/SQL com uma linha só com /; no SQL Server, lotes com uma linha só com GO; "
-                        "no MySQL, rotinas entre DELIMITER $$ e DELIMITER ;.",
+         "description": "Runs SQL that changes data or the structure (INSERT, UPDATE, DELETE, MERGE, CREATE, "
+                        "ALTER, DROP, PL/SQL blocks). The user sees the SQL and approves it in the editor first. "
+                        "If everything goes well, it commits; if a statement fails, all are rolled back. In Oracle, "
+                        "separate PL/SQL blocks with a line of only /; in SQL Server, batches with a line of only GO; "
+                        "in MySQL, routines between DELIMITER $$ and DELIMITER ;.",
          "input": {"type": "object", "required": ["conexao", "sql"], "properties": {
              "conexao": CONNECTION,
-             "sql": {"type": "string", "description": "O SQL."}}}},
+             "sql": {"type": "string", "description": "The SQL."}}}},
     ]

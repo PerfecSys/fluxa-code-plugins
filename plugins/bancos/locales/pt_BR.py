@@ -26,6 +26,7 @@ MESSAGES = {
     "bancos.connectionNotFound": "Conexão não encontrada.",
     "bancos.vaultManaged": "Esta conexão é do cofre da empresa: quem a altera é o administrador, lá.",
     "bancos.vaultNotConnection": "O pacote {name} do cofre não descreve uma conexão de banco (falta KIND).",
+    "bancos.vaultNotGiven": "O cofre da empresa não entregou a conexão \"{name}\": {error}",
     "bancos.pgAborted": "a transação ficou abortada no PostgreSQL: faça Rollback (as alterações dela se perdem).",
     "bancos.cancelled": "Comando cancelado.",
     "bancos.load.pending": "Há alterações sem Commit nessa conexão: faça Commit ou Rollback antes de carregar o CSV (a carga é tudo ou nada).",
