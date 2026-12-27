@@ -127,8 +127,7 @@ def _load(scope: str) -> list[dict[str, Any]]:
 
 
 def _save(scope: str, items: list[dict[str, Any]]) -> None:
-    note = ("Conexões de banco do Fluxa Code. Sem senhas: elas ficam criptografadas "
-            "na pasta do usuário.")
+    note = "Fluxa Code's database connections. No passwords: they are kept encrypted in the user's folder."
     _write_json(_list_path(scope), {"_sobre": note, "conexoes": items})
 
 
@@ -295,7 +294,7 @@ def _dpapi(data: bytes, protect: bool) -> bytes:
     source, result = Blob(len(data), buffer), Blob()
     fn = crypt32.CryptProtectData if protect else crypt32.CryptUnprotectData
     if not fn(ctypes.byref(source), None, None, None, None, 0, ctypes.byref(result)):
-        raise OSError("O Windows não liberou a chave das senhas (DPAPI).")
+        raise OSError("Windows didn't release the passwords' key (DPAPI).")
     try:
         return ctypes.string_at(result.pbData, result.cbData)
     finally:

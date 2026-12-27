@@ -779,7 +779,7 @@ def test_not_a_docx():
         read_docx(make_docx("").replace(b"word/document.xml", b"word/documento.xml"))
 
 
-@pytest.mark.skipif(not shutil.which("soffice"), reason="LibreOffice (soffice) não instalado")
+@pytest.mark.skipif(not shutil.which("soffice"), reason="LibreOffice (soffice) is not installed")
 def test_libreoffice_converts_the_export(tmp_path):
     source = tmp_path / "livro.docx"
     source.write_bytes(write_docx(rich_book(), assets))

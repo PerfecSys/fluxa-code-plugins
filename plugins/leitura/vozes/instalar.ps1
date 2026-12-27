@@ -1,45 +1,49 @@
-﻿# As vozes neurais da Leitura (Kokoro e Piper) neste computador: cria o ambiente que o backend.py
-# da Leitura usa — %USERPROFILE%\fluxa-vozes, ou onde FLUXA_VOZES disser — com o Python 3.12, o torch
-# só de CPU, o Kokoro e o Piper, e baixa os modelos para modelos\ (cerca de 1 GB ao todo). Depois
-# disso, nada mais sai da máquina: o vozes.py roda com o Hugging Face desligado.
+﻿# Leitura's neural voices (Kokoro and Piper) on this computer: makes the environment Leitura's
+# backend.py uses — %USERPROFILE%\fluxa-vozes, or where FLUXA_VOZES says — with Python 3.12, torch for
+# the CPU only, Kokoro and Piper, and downloads the models into modelos\ (about 1 GB in all). After
+# that, nothing leaves the machine: vozes.py runs with Hugging Face switched off.
 #
 #     powershell -ExecutionPolicy Bypass -File instalar.ps1
 #
-# Rodar de novo não estraga nada: o que já está instalado ou baixado fica. Depois, feche e abra o
-# editor: as vozes aparecem na lista de vozes da Leitura. Para tirar, apague a pasta fluxa-vozes.
+# Running it again does no harm: what is already installed or downloaded stays. Then close and open the
+# editor: the voices show in Leitura's list of voices. To remove them, delete the fluxa-vozes folder.
 
 $pasta = if ($env:FLUXA_VOZES) { $env:FLUXA_VOZES } else { Join-Path $env:USERPROFILE "fluxa-vozes" }
 $venv = Join-Path $pasta ".venv"
 $py = Join-Path $venv "Scripts\python.exe"
 $programa = Join-Path $PSScriptRoot "vozes.py"
 
-function Falhou([string]$o) {
-    Write-Host "Não deu certo: $o" -ForegroundColor Red
+# What the person reads: in Portuguese on a Portuguese Windows, else in English
+$pt = (Get-UICulture).TwoLetterISOLanguageName -eq "pt"
+$env:FLUXA_VOZES_LANG = if ($pt) { "pt" } else { "en" }
+function Said([string]$portuguese, [string]$english) { if ($pt) { $portuguese } else { $english } }
+function Fail([string]$portuguese, [string]$english) {
+    Write-Host (Said "Não deu certo: $portuguese" "It didn't work: $english") -ForegroundColor Red
     exit 1
 }
 
 New-Item -ItemType Directory -Force -Path $pasta | Out-Null
 
 if (-not (Test-Path $py)) {
-    # o Kokoro 0.9 não roda no Python 3.13 em diante
+    # Kokoro 0.9 doesn't run on Python 3.13 or later
     & py -3.12 -c "pass"
-    if ($LASTEXITCODE -ne 0) { Falhou "falta o Python 3.12 (winget install Python.Python.3.12) e rode de novo." }
-    Write-Host "Criando o ambiente em $venv…"
+    if ($LASTEXITCODE -ne 0) { Fail "falta o Python 3.12 (winget install Python.Python.3.12). Instale e rode de novo." "Python 3.12 is missing (winget install Python.Python.3.12). Install it and run this again." }
+    Write-Host (Said "Criando o ambiente em $venv…" "Making the environment in $venv…")
     & py -3.12 -m venv $venv
-    if ($LASTEXITCODE -ne 0) { Falhou "o ambiente não foi criado." }
+    if ($LASTEXITCODE -ne 0) { Fail "o ambiente não foi criado." "the environment was not made." }
 }
 
-Write-Host "Instalando o torch (só de CPU)…"
+Write-Host (Said "Instalando o torch (só de CPU)…" "Installing torch (CPU only)…")
 & $py -m pip install --disable-pip-version-check --quiet torch --index-url https://download.pytorch.org/whl/cpu
-if ($LASTEXITCODE -ne 0) { Falhou "o torch não foi instalado." }
+if ($LASTEXITCODE -ne 0) { Fail "o torch não foi instalado." "torch was not installed." }
 
-Write-Host "Instalando o Kokoro e o Piper…"
+Write-Host (Said "Instalando o Kokoro e o Piper…" "Installing Kokoro and Piper…")
 & $py -m pip install --disable-pip-version-check --quiet "kokoro==0.9.4" "piper-tts==1.9.1" num2words
-if ($LASTEXITCODE -ne 0) { Falhou "o Kokoro e o Piper não foram instalados." }
+if ($LASTEXITCODE -ne 0) { Fail "o Kokoro e o Piper não foram instalados." "Kokoro and Piper were not installed." }
 
-Write-Host "Baixando os modelos e conferindo cada voz…"
+Write-Host (Said "Baixando os modelos e conferindo cada voz…" "Downloading the models and checking each voice…")
 $env:FLUXA_VOZES = $pasta
 & $py $programa --baixar
-if ($LASTEXITCODE -ne 0) { Falhou "os modelos não foram baixados." }
+if ($LASTEXITCODE -ne 0) { Fail "os modelos não foram baixados." "the models were not downloaded." }
 
-Write-Host "Pronto. Feche e abra o Fluxa Code: as vozes estão na lista de vozes da Leitura." -ForegroundColor Green
+Write-Host (Said "Pronto. Feche e abra o Fluxa Code: as vozes estão na lista de vozes da Leitura." "Done. Close and open Fluxa Code: the voices are in the Reading extension's list of voices.") -ForegroundColor Green

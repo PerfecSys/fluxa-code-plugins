@@ -8,6 +8,7 @@ import os
 import socket
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import config_store
@@ -513,7 +514,7 @@ def test_claude_code_reads_and_plans_on_mysql_and_sql_server(ide, dialect):
     assert failed and "bancos_executar" in text  # SELECT INTO makes a table (or a variable): not a read
     table = "information_schema.tables"
     text, failed = _call(client, "bancos_plano", conexao=dialect, sql=f"SELECT * FROM {table}")
-    assert not failed and text.startswith("Plano de execução") and len(text.splitlines()) > 1, text
+    assert not failed and text.startswith("Execution plan") and len(text.splitlines()) > 1, text
 
 
 
@@ -628,12 +629,12 @@ def test_claude_code_reads_freely_and_changes_only_through_executar(ide):
 
     client.post(f"{API}/connections", json={"scope": "project", "connection": {"name": "Loja", "kind": "sqlite", "file": "loja.db"}})
     text, failed = _call(client, "bancos_conexoes")
-    assert not failed and '"Loja" — SQLite, do projeto' in text
+    assert not failed and '"Loja" — SQLite, of the project' in text
 
     text, failed = _call(client, "bancos_executar", conexao="loja",
                          sql="CREATE TABLE itens (id INTEGER PRIMARY KEY, nome TEXT);\n"
                              "INSERT INTO itens VALUES (1, 'caneta'), (2, 'lápis | grafite');")
-    assert not failed and "2 linha(s) alterada(s)" in text and "commit" in text
+    assert not failed and "2 row(s) changed" in text and "commit" in text
 
     text, failed = _call(client, "bancos_consultar", conexao="Loja", sql="SELECT * FROM itens ORDER BY id")
     assert not failed and "| id | nome |" in text and "| 2 | lápis \\| grafite |" in text
@@ -651,9 +652,9 @@ def test_claude_code_reads_freely_and_changes_only_through_executar(ide):
     assert "| 2 |" in count  # the first insert didn't stay
 
     text, failed = _call(client, "bancos_estrutura", conexao="Loja", tabela="itens")
-    assert not failed and "- id INTEGER (chave)" in text and "- nome TEXT" in text
+    assert not failed and "- id INTEGER (key)" in text and "- nome TEXT" in text
     text, failed = _call(client, "bancos_consultar", conexao="Nenhuma", sql="SELECT 1")
-    assert failed and "As conexões são: \"Loja\"" in text
+    assert failed and "The connections are: \"Loja\"" in text
 
 
 @pytest.mark.parametrize("dialect", ["sqlite", "postgres", "oracle"])
@@ -663,7 +664,7 @@ def test_the_plan_never_runs_the_command(ide, dialect):
         connection = {"name": "plano", "kind": "sqlite", "file": "plano.db"}
     else:
         if not _reachable(DATABASES[dialect]["port"]):
-            pytest.skip(f"servidor de teste {dialect} fora do ar")
+            pytest.skip(f"no test {dialect} server running")
         connection = {**DATABASES[dialect], "name": "plano"}
     client.post(f"{API}/connections", json={"scope": "project", "password": connection.pop("password", None), "connection": connection})
     table = "ce_teste_plano"
@@ -674,7 +675,7 @@ def test_the_plan_never_runs_the_command(ide, dialect):
     _call(client, "bancos_executar", conexao="plano", sql=f"INSERT INTO {table} VALUES (1, 'um')")
 
     text, failed = _call(client, "bancos_plano", conexao="plano", sql=f"SELECT * FROM {table} WHERE id = 1")
-    assert not failed and "não foi executado" in text and len(text.splitlines()) > 1, text
+    assert not failed and "was not run" in text and len(text.splitlines()) > 1, text
     text, failed = _call(client, "bancos_plano", conexao="plano", sql=f"DELETE FROM {table}")
     assert not failed, text
     count, _ = _call(client, "bancos_consultar", conexao="plano", sql=f"SELECT COUNT(*) AS n FROM {table}")
@@ -797,7 +798,7 @@ def test_a_vault_connection_opens_each_side_with_its_own_account(ide, monkeypatc
 
     # the assistant: a session of its own, with its side — the masked data, never the person's
     text, failed = _call(client, "bancos_conexoes")
-    assert not failed and '"loja-homologacao" — SQLite, do cofre da empresa, homologação' in text and "conta própria" in text
+    assert not failed and '"loja-homologacao" — SQLite, of the company\'s vault, staging' in text and "own account" in text
     text, failed = _call(client, "bancos_consultar", conexao="loja-homologacao", sql="SELECT nome, cpf FROM clientes")
     assert not failed and "***.***.***-09" in text and "123.456.789-09" not in text
     assert served.reads == [("loja-homologacao", "person"), ("loja-homologacao", "assistant")]
@@ -825,13 +826,13 @@ def test_a_vault_connection_with_no_account_for_the_assistant_is_out_of_its_reac
     client.post(f"{API}/connections", json={"scope": "project", "connection": {"name": "folha-producao", "kind": "sqlite", "file": "folha.db"}})
 
     text, _ = _call(client, "bancos_conexoes")
-    assert '"folha-producao" — SQLite, do cofre da empresa, produção: NÃO liberada' in text
+    assert '"folha-producao" — SQLite, of the company\'s vault, production: NOT open' in text
     for tool, sql in (("bancos_consultar", "SELECT cpf FROM clientes"), ("bancos_executar", "DELETE FROM clientes"),
                       ("bancos_plano", "SELECT * FROM clientes")):
         text, failed = _call(client, tool, conexao="folha-producao", sql=sql)
-        assert failed and "não está liberado" in text and "123.456.789-09" not in text, tool
+        assert failed and "not open to" in text and "123.456.789-09" not in text, tool
     text, failed = _call(client, "bancos_estrutura", conexao="folha-producao")
-    assert failed and "não está liberado" in text
+    assert failed and "not open to" in text
     assert served.reads == []  # refused before any credential was asked for
 
     # the person still works there, with their own account
@@ -843,7 +844,7 @@ def test_a_vault_connection_with_no_account_for_the_assistant_is_out_of_its_reac
     served.bundles["folha-producao"]["AI_FILE"] = "folha.db"
     served.refuses.add("folha-producao")
     text, failed = _call(client, "bancos_consultar", conexao="folha-producao", sql="SELECT cpf FROM clientes")
-    assert failed and "não está liberado" in text
+    assert failed and "not open to" in text
 
 
 def test_vault_connections_go_when_the_editor_leaves_the_vault(ide, monkeypatch):
@@ -894,16 +895,16 @@ def test_the_companys_policy_keeps_the_assistants_to_the_vaults_connections(ide,
 
     served.rules = {"assistant_connections": "vault"}
     text, _ = _call(client, "bancos_conexoes")
-    assert '"minha loja" — SQLite, do projeto: NÃO liberada para assistentes de IA' in text
-    assert '"loja-homologacao" — SQLite, do cofre da empresa' in text and "conta própria" in text
+    assert '"minha loja" — SQLite, of the project: NOT open to AI assistants' in text
+    assert '"loja-homologacao" — SQLite, of the company\'s vault' in text and "own account" in text
     for tool, sql in (("bancos_consultar", "SELECT cpf FROM clientes"), ("bancos_executar", "DELETE FROM clientes"),
                       ("bancos_plano", "SELECT * FROM clientes")):
         text, failed = _call(client, tool, conexao="minha loja", sql=sql)
-        assert failed and "só libera aos assistentes de IA as conexões do cofre" in text and "123.456.789-09" not in text, tool
+        assert failed and "lets AI assistants reach only the connections of the company's vault" in text and "123.456.789-09" not in text, tool
     text, failed = _call(client, "bancos_estrutura", conexao="minha loja")
-    assert failed and "só libera" in text
+    assert failed and "policy lets AI assistants reach only" in text
     text, failed = _call(client, "bancos_consultar", conexao="nao-existe", sql="SELECT 1")
-    assert failed and 'As conexões são: "loja-homologacao".' in text  # only what it can reach is offered
+    assert failed and 'The connections are: "loja-homologacao".' in text  # only what it can reach is offered
     text, failed = _call(client, "bancos_consultar", conexao="loja-homologacao", sql="SELECT cpf FROM clientes")
     assert not failed and "***.***.***-09" in text
     # the person's own work in their connection is theirs: the rule is about the assistants
@@ -923,18 +924,18 @@ def test_the_policy_makes_readings_ask_first_and_caps_the_rows(ide, monkeypatch)
     for name in ("bancos_estrutura", "bancos_consultar", "bancos_plano"):
         assert reads(name)({"conexao": "Loja"}) is True, name  # only reads: goes ahead, no question
     text, _ = _call(client, "bancos_consultar", conexao="Loja", sql="SELECT i FROM n")
-    assert "30 linha(s)" in text
+    assert "30 row(s)" in text
 
     served.rules = {"assistant_reads_ask": True, "assistant_max_rows": 5}
     for name in ("bancos_estrutura", "bancos_consultar", "bancos_plano"):
         assert reads(name)({"conexao": "Loja"}) is False, name  # the panel asks the person first
     assert reads("bancos_conexoes") is True and reads("bancos_executar") is False  # names only; and this one always asked
     text, _ = _call(client, "bancos_consultar", conexao="Loja", sql="SELECT i FROM n")
-    assert "5 linha(s) (só as primeiras 5" in text
+    assert "5 row(s) (only the first 5" in text
     text, _ = _call(client, "bancos_consultar", conexao="Loja", sql="SELECT i FROM n", linhas=1000)
-    assert "5 linha(s) (só as primeiras 5" in text  # asking for more doesn't pass the company's limit
+    assert "5 row(s) (only the first 5" in text  # asking for more doesn't pass the company's limit
     text, _ = _call(client, "bancos_consultar", conexao="Loja", sql="SELECT i FROM n", linhas=2)
-    assert "2 linha(s)" in text
+    assert "2 row(s)" in text
 
 
 def test_each_tool_says_what_is_worth_noting_of_the_call_and_never_its_content(ide, monkeypatch):
@@ -978,10 +979,10 @@ def test_a_rule_that_changes_holds_at_the_next_call_even_with_the_session_open(i
 
     del served.bundles["loja"]["AI_FILE"]  # the vault's administrator took the assistants' account away
     text, failed = _call(client, "bancos_consultar", conexao="loja", sql="SELECT cpf FROM clientes")
-    assert failed and "não está liberado" in text and "123.456.789-09" not in text
+    assert failed and "not open to" in text and "123.456.789-09" not in text
     served.rules = {"assistant_connections": "vault"}  # and the company's policy changed
     text, failed = _call(client, "bancos_consultar", conexao="minha", sql="SELECT cpf FROM clientes")
-    assert failed and "só libera" in text and "123.456.789-09" not in text
+    assert failed and "policy lets AI assistants reach only" in text and "123.456.789-09" not in text
 
     # for the extensions that keep sessions of their own: the same answer, asked at every use
     conns = {c["name"]: c for c in store.all_connections()}
@@ -1011,3 +1012,15 @@ def test_the_csv_list_does_not_go_into_linked_folders(ide, tmp_path):
         else:
             at.symlink_to(target)
     assert client.get(f"{API}/csv/files").json() == {"files": ["dados/clientes.csv"]}
+
+
+def test_a_connection_the_vault_doesnt_give_is_said_to_the_person_in_their_language_and_to_the_assistant_in_english(ide, monkeypatch):
+    def refused(ref, role):
+        raise HTTPException(502, "timeout")
+
+    monkeypatch.setattr(store, "vault_side", refused)
+    conn = {"ref": "vault:loja", "name": "Loja", "kind": "sqlite", "scope": "vault", "assistant": True}
+    with pytest.raises(tools.ToolError, match="O cofre da empresa não entregou a conexão \"Loja\": timeout"):
+        tools.opening(conn)
+    with tools.as_assistant(), pytest.raises(tools.ToolError, match="The company's vault didn't give the connection \"Loja\": timeout"):
+        tools.opening(conn)
