@@ -4,7 +4,7 @@
     "pt-BR": "Documentos",
     "en": "Documents"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "fluxaCode": ">=1.0",
   "description": {
     "pt-BR": "Edite arquivos Markdown como num processador de texto, com corretor e busca, e traga ou leve documentos do Word (.docx).",

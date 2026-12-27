@@ -4,7 +4,7 @@
     "pt-BR": "Bíblia",
     "en": "Bible"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "fluxaCode": ">=1.0",
   "description": {
     "pt-BR": "A Bíblia em traduções abertas (português e inglês), o interlinear hebraico e grego com Strong, referências cruzadas, notas e perguntas de estudo — e o Claude Code com as mesmas fontes para estudos, devocionais, esboços e estudos de palavra.",

@@ -4,7 +4,7 @@
     "pt-BR": "Bancos de dados",
     "en": "Databases"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "fluxaCode": ">=1.0",
   "description": {
     "pt-BR": "Conecte-se a bancos Oracle, PostgreSQL, MySQL/MariaDB, SQL Server e SQLite, veja tabelas e colunas e execute consultas e comandos dos arquivos .sql — com autocompletar de tabelas e colunas e um formatador de SQL configurável.",
